@@ -4,6 +4,8 @@ import reflex as rx
 
 from rxconfig import config
 
+from .models.usuario import Usuario  # noqa: F401
+
 
 class State(rx.State):
     """The app state."""

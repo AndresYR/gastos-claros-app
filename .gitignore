@@ -17,6 +17,7 @@ ENV/
 # Reflex
 .rxconfig/
 .web/
+.reflex/
 
 # Database
 *.db
