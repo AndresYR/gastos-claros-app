@@ -5,7 +5,7 @@ import reflex as rx
 import sqlalchemy
 from sqlmodel import Field
 
-from .utils import get_utc_now
+from .utils import get_utc_date, get_utc_now
 
 
 class Gasto(rx.Model, table=True):
@@ -27,7 +27,7 @@ class Gasto(rx.Model, table=True):
     )
 
     fecha: date = Field(
-        default_factory=date.today, description="Fecha en que se realizó la compra"
+        default_factory=get_utc_date, description="Fecha en que se realizó la compra"
     )
 
     descripcion: str | None = Field(
