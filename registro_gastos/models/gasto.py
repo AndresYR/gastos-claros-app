@@ -39,12 +39,7 @@ class Gasto(rx.Model, table=True):
     # Forma de pago
     forma_pago: Literal["efectivo", "debito", "credito"] = Field(
         description="Forma de pago: 'efectivo', 'debito' o 'credito'",
-        sa_column_kwargs={
-            "check": sqlalchemy.CheckConstraint(
-                "forma_pago IN ('efectivo', 'debito', 'credito')",
-                name="check_forma_pago_valida",
-            )
-        },
+        sa_type=sqlalchemy.String,
     )
 
     cantidad_cuotas: int = Field(
@@ -74,6 +69,13 @@ class Gasto(rx.Model, table=True):
         sa_column_kwargs={"server_default": sqlalchemy.func.now()},
         nullable=False,
         description="Fecha de registro del gasto en el sistema",
+    )
+
+    __table_args__ = (
+        sqlalchemy.CheckConstraint(
+            "forma_pago IN ('efectivo', 'debito', 'credito')",
+            name="check_forma_pago_valida",
+        ),
     )
 
     def __repr__(self):

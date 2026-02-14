@@ -33,11 +33,7 @@ class Tarjeta(rx.Model, table=True):
 
     tipo: Literal["debito", "credito"] = Field(
         description="Tipo de tarjeta: 'debito' o 'credito'",
-        sa_column_kwargs={
-            "check": sqlalchemy.CheckConstraint(
-                "tipo IN ('debito', 'credito')", name="check_tipo_tarjeta"
-            )
-        },
+        sa_type=sqlalchemy.String,
     )
 
     # Relaciones
@@ -82,6 +78,12 @@ class Tarjeta(rx.Model, table=True):
         sa_column_kwargs={"server_default": sqlalchemy.func.now()},
         nullable=False,
         description="Fecha de creación de la tarjeta",
+    )
+
+    __table_args__ = (
+        sqlalchemy.CheckConstraint(
+            "tipo IN ('debito', 'credito')", name="check_tipo_tarjeta"
+        ),
     )
 
     def __repr__(self):
