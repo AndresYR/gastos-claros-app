@@ -55,6 +55,12 @@ class Gasto(rx.Model, table=True):
         description="ID del usuario que realizó el gasto",
     )
 
+    categoria_id: int = Field(
+        foreign_key="categoria.id",
+        index=True,
+        description="ID de la categoría del gasto (obligatorio)",
+    )
+
     tarjeta_id: int | None = Field(
         default=None,
         foreign_key="tarjeta.id",
