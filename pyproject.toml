@@ -8,6 +8,7 @@ dependencies = [
     "psycopg2-binary>=2.9.11",
     "python-dotenv>=1.2.1",
     "reflex>=0.8.26",
+    "supabase>=2.18.1",
 ]
 
 [dependency-groups]
