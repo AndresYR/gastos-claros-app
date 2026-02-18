@@ -165,9 +165,24 @@ Una aplicación web para llevar un registro detallado de gastos personales con m
 Frontend + Backend: Reflex (Python)
 Base de Datos: PostgreSQL (Supabase)
 ORM: SQLAlchemy (incluido en Reflex)
-Autenticación: Reflex Auth
+Autenticación: Supabase Auth
 Hosting: Reflex Cloud o Railway
 ```
+
+### Autenticación (Supabase Auth)
+
+Variables de entorno requeridas:
+```
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+```
+
+Notas:
+- Los tokens de sesión se persisten en el cliente usando `rx.LocalStorage`.
+- Rutas:
+  - `/` requiere autenticación.
+  - `/login` y `/registro` requieren usuario anónimo.
+- Al cargar una página protegida, `AuthState.require_auth` valida la sesión y redirige a `/login` si no hay sesión válida.
 
 ### Estructura de Carpetas Esperada
 ```
