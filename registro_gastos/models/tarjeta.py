@@ -3,6 +3,7 @@ from typing import Literal
 
 import reflex as rx
 import sqlalchemy
+from sqlalchemy.dialects import postgresql
 from sqlmodel import Field
 
 from .utils import get_utc_now
@@ -37,10 +38,11 @@ class Tarjeta(rx.Model, table=True):
     )
 
     # Relaciones
-    usuario_id: int = Field(
+    usuario_id: str = Field(
         foreign_key="usuario.id",
         index=True,
         description="ID del usuario dueño de la tarjeta",
+        sa_type=postgresql.UUID(as_uuid=False),
     )
 
     tarjeta_principal_id: int | None = Field(

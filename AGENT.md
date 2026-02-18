@@ -78,11 +78,11 @@ Una aplicación web para llevar un registro detallado de gastos personales con m
 
 ### Usuario
 ```python
-- id: int (PK)
+- id: str (PK, UUID - synced con auth.users)
 - nombre: str
 - email: str (unique)
-- password_hash: str
 - created_at: datetime
+- updated_at: datetime (nullable)
 ```
 
 ### Categoria
@@ -90,7 +90,7 @@ Una aplicación web para llevar un registro detallado de gastos personales con m
 - id: int (PK)
 - nombre: str
 - es_predefinida: bool
-- usuario_id: int (FK → Usuario, nullable)
+- usuario_id: str (FK → Usuario, nullable)
 - icono: str  # Emoji
 - color: str  # Hex color
 - created_at: datetime
@@ -107,7 +107,7 @@ Una aplicación web para llevar un registro detallado de gastos personales con m
 - nombre: str
 - banco: str
 - tipo: str  # "debito" o "credito"
-- usuario_id: int (FK → Usuario)
+- usuario_id: str (FK → Usuario)
 - tarjeta_principal_id: int (FK → Tarjeta, nullable)
 - limite: Decimal (nullable, solo crédito)
 - dia_cierre: int (nullable, solo crédito, 1-31)
@@ -127,7 +127,7 @@ Una aplicación web para llevar un registro detallado de gastos personales con m
 - fecha: date
 - descripcion: str (nullable)
 - forma_pago: str  # "efectivo", "debito", "credito"
-- usuario_id: int (FK → Usuario)
+- usuario_id: str (FK → Usuario)
 - tarjeta_id: int (FK → Tarjeta, nullable)
 - categoria_id: int (FK → Categoria)  # OBLIGATORIO
 - cantidad_cuotas: int (default: 1)
@@ -177,12 +177,66 @@ SUPABASE_URL=
 SUPABASE_ANON_KEY=
 ```
 
-Notas:
-- Los tokens de sesión se persisten en el cliente usando `rx.LocalStorage`.
-- Rutas:
-  - `/` requiere autenticación.
-  - `/login` y `/registro` requieren usuario anónimo.
-- Al cargar una página protegida, `AuthState.require_auth` valida la sesión y redirige a `/login` si no hay sesión válida.
+ Notas:
+ - Los tokens de sesión se persisten en el cliente usando `rx.LocalStorage`.
+ - Rutas:
+   - `/` requiere autenticación.
+   - `/login` y `/registro` requieren usuario anónimo.
+ - Al cargar una página protegida, `AuthState.require_auth` valida la sesión y redirige a `/login` si no hay sesión válida.
+
+ Modelo de usuario:
+ - Se mantiene una tabla `public.usuario` para perfil/relaciones, sincronizada con `auth.users`.
+ - `Usuario.id` es UUID (`str`) y coincide con `auth.users.id`.
+ - La contraseña NO se almacena en `public.usuario`.
+
+ SQL (Supabase) - Trigger de sincronización `auth.users` → `public.usuario`:
+ ```sql
+ CREATE OR REPLACE FUNCTION public.sync_usuario_from_auth()
+ RETURNS TRIGGER AS $$
+ BEGIN
+   IF (TG_OP = 'INSERT') THEN
+     INSERT INTO public.usuario (id, email, nombre, created_at)
+     VALUES (
+       NEW.id,
+       NEW.email,
+       COALESCE(NEW.raw_user_meta_data->>'nombre', 'Usuario'),
+       NOW()
+     )
+     ON CONFLICT (id) DO NOTHING;
+   ELSIF (TG_OP = 'UPDATE') THEN
+     UPDATE public.usuario
+     SET email = NEW.email, updated_at = NOW()
+     WHERE id = NEW.id;
+   END IF;
+   RETURN NEW;
+ END;
+ $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+ DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+ CREATE TRIGGER on_auth_user_created
+   AFTER INSERT ON auth.users
+   FOR EACH ROW EXECUTE FUNCTION public.sync_usuario_from_auth();
+
+ DROP TRIGGER IF EXISTS on_auth_user_updated ON auth.users;
+ CREATE TRIGGER on_auth_user_updated
+   AFTER UPDATE ON auth.users
+   FOR EACH ROW EXECUTE FUNCTION public.sync_usuario_from_auth();
+ ```
+
+ SQL (Supabase) - RLS base sugerida:
+ ```sql
+ ALTER TABLE usuario ENABLE ROW LEVEL SECURITY;
+ CREATE POLICY "Usuarios ven su propio perfil"
+ ON usuario FOR SELECT
+ USING (auth.uid() = id);
+ CREATE POLICY "Usuarios actualizan su propio perfil"
+ ON usuario FOR UPDATE
+ USING (auth.uid() = id);
+
+ ALTER TABLE tarjeta ENABLE ROW LEVEL SECURITY;
+ ALTER TABLE gasto ENABLE ROW LEVEL SECURITY;
+ ALTER TABLE categoria ENABLE ROW LEVEL SECURITY;
+ ```
 
 ### Estructura de Carpetas Esperada
 ```

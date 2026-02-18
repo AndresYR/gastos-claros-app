@@ -3,6 +3,7 @@ from typing import Literal
 
 import reflex as rx
 import sqlalchemy
+from sqlalchemy.dialects import postgresql
 from sqlmodel import Field
 
 from .utils import get_utc_date, get_utc_now
@@ -49,10 +50,11 @@ class Gasto(rx.Model, table=True):
     )
 
     # Relaciones
-    usuario_id: int = Field(
+    usuario_id: str = Field(
         foreign_key="usuario.id",
         index=True,
         description="ID del usuario que realizó el gasto",
+        sa_type=postgresql.UUID(as_uuid=False),
     )
 
     categoria_id: int = Field(

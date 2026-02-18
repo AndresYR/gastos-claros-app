@@ -91,17 +91,24 @@ class AuthState(rx.State):
     async def signup(self, form_data: dict[str, Any]) -> Any:
         self._clear_error()
 
+        nombre = str(form_data.get("nombre", "")).strip()
         email = str(form_data.get("email", "")).strip()
         password = str(form_data.get("password", "")).strip()
 
-        if not email or not password:
-            self._set_error("Email y contraseña son obligatorios")
+        if not nombre or not email or not password:
+            self._set_error("Nombre, email y contraseña son obligatorios")
             return rx.noop()
 
         supabase = get_supabase_client()
 
         try:
-            response = supabase.auth.sign_up({"email": email, "password": password})
+            response = supabase.auth.sign_up(
+                {
+                    "email": email,
+                    "password": password,
+                    "options": {"data": {"nombre": nombre}},
+                }
+            )
             session = getattr(response, "session", None)
 
             if session:

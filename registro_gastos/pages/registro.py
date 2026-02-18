@@ -19,6 +19,11 @@ def registro_page() -> rx.Component:
             rx.form(
                 rx.vstack(
                     rx.input(
+                        name="nombre",
+                        placeholder="Nombre",
+                        width="100%",
+                    ),
+                    rx.input(
                         name="email",
                         placeholder="Email",
                         type="email",

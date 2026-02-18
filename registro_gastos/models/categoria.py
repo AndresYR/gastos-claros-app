@@ -2,6 +2,7 @@ from datetime import datetime
 
 import reflex as rx
 import sqlalchemy
+from sqlalchemy.dialects import postgresql
 from sqlmodel import Field
 
 from .utils import get_utc_now
@@ -40,11 +41,12 @@ class Categoria(rx.Model, table=True):
     )
 
     # Relaciones
-    usuario_id: int | None = Field(
+    usuario_id: str | None = Field(
         default=None,
         foreign_key="usuario.id",
         index=True,
         description="ID del usuario que creó la categoría (None si es predefinida)",
+        sa_type=postgresql.UUID(as_uuid=False),
     )
 
     # Timestamps
@@ -129,7 +131,9 @@ class Categoria(rx.Model, table=True):
         )
 
     @classmethod
-    def crear_personalizada(cls, nombre: str, usuario_id: int, icono: str, color: str = "#757575"):
+    def crear_personalizada(
+        cls, nombre: str, usuario_id: str, icono: str, color: str = "#757575"
+    ):
         """
         Método de clase para crear una categoría personalizada.
 
