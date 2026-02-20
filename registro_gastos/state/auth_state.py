@@ -11,6 +11,7 @@ class AuthState(rx.State):
     access_token: str = rx.LocalStorage(name="sb_access_token")
     refresh_token: str = rx.LocalStorage(name="sb_refresh_token")
 
+    user_id: str = ""
     user_email: str = ""
     error: str = ""
 
@@ -27,12 +28,14 @@ class AuthState(rx.State):
     def _clear_session_local(self) -> None:
         self.access_token = ""
         self.refresh_token = ""
+        self.user_id = ""
         self.user_email = ""
 
     async def load_user(self) -> Any | None:
         self._clear_error()
 
         if not self.access_token:
+            self.user_id = ""
             self.user_email = ""
             return None
 
@@ -42,6 +45,7 @@ class AuthState(rx.State):
             supabase.auth.set_session(self.access_token, self.refresh_token)
             response = supabase.auth.get_user(self.access_token)
             user = getattr(response, "user", None) if response else None
+            self.user_id = getattr(user, "id", "") if user else ""
             email = getattr(user, "email", "") if user else ""
             self.user_email = email or ""
             return None
@@ -83,6 +87,7 @@ class AuthState(rx.State):
             self.access_token = getattr(session, "access_token", "") or ""
             self.refresh_token = getattr(session, "refresh_token", "") or ""
             self.user_email = email
+            await self.load_user()
             return rx.redirect("/")
         except Exception:
             self._set_error("Credenciales inválidas o error de autenticación")
@@ -115,6 +120,7 @@ class AuthState(rx.State):
                 self.access_token = getattr(session, "access_token", "") or ""
                 self.refresh_token = getattr(session, "refresh_token", "") or ""
                 self.user_email = email
+                await self.load_user()
                 return rx.redirect("/")
 
             return rx.redirect("/login")
