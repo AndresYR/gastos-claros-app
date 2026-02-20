@@ -483,6 +483,90 @@ reflex clear
 
 ---
 
+## ⚠️ APIs Obsoletas de Reflex - NO USAR
+
+### **CRÍTICO: EventSpec ya NO existe**
+
+❌ **NO usar:**
+```python
+# OBSOLETO - NO FUNCIONA
+from reflex.event import EventSpec
+
+def mi_handler() -> EventSpec:
+    return rx.redirect("/")
+```
+
+✅ **Usar en su lugar:**
+```python
+# CORRECTO - API actual de Reflex
+def mi_handler(self):
+    return rx.redirect("/")
+
+# Para event handlers con decorador
+@rx.event
+async def mi_handler_async(self):
+    # código
+    return rx.redirect("/")
+```
+
+### **Decoradores de Eventos**
+
+✅ **Forma correcta:**
+```python
+class MiState(rx.State):
+    @rx.event
+    async def cargar_datos(self):
+        # código async
+        pass
+    
+    def procesar_form(self, form_data: dict):
+        # código sync (sin decorador necesario)
+        pass
+```
+
+### **Formularios y Submit Handlers**
+
+✅ **Forma correcta:**
+```python
+rx.form(
+    rx.input(name="email"),
+    rx.button("Enviar", type="submit"),
+    on_submit=MiState.procesar_form,  # Sin EventSpec
+)
+```
+
+### **Redirects**
+
+✅ **Siempre usar `return`:**
+```python
+def login(self, form_data: dict):
+    # validaciones
+    if success:
+        return rx.redirect("/dashboard")  # ✅ CON return
+    else:
+        self.error = "Error"
+        # NO return si no hay redirect
+```
+
+### **Event Chains (múltiples acciones)**
+
+✅ **Forma correcta de encadenar eventos:**
+```python
+def guardar_y_redirigir(self):
+    self.guardar_datos()
+    return rx.redirect("/lista")
+
+# O usando yield para múltiples retornos
+def proceso_complejo(self):
+    yield rx.call_script("console.log('Iniciando')")
+    self.procesar()
+    yield rx.redirect("/completado")
+```
+
+**NOTA IMPORTANTE:** Si encuentras código con `EventSpec` en ejemplos antiguos de Reflex, ignorarlo. La API cambió en versiones recientes.
+
+---
+
 ## ✅ Checklist de Implementación
 
 Al completar cada feature, verificar:
