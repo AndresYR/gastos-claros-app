@@ -9,6 +9,7 @@ def index_page() -> rx.Component:
             rx.hstack(
                 rx.heading("Registro de Gastos", size="7"),
                 rx.spacer(),
+                rx.link("Tarjetas", href="/tarjetas"),
                 rx.button("Logout", on_click=AuthState.logout),
                 width="100%",
             ),
