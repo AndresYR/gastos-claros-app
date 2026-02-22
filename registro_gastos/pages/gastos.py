@@ -70,6 +70,7 @@ def gastos_page() -> rx.Component:
                 rx.spacer(),
                 rx.link("Inicio", href="/"),
                 rx.link("Tarjetas", href="/tarjetas"),
+                rx.link("Categorías", href="/categorias"),
                 rx.button("Logout", on_click=AuthState.logout),
                 width="100%",
                 align_items="center",
@@ -153,11 +154,12 @@ def gastos_page() -> rx.Component:
                             on_change=GastoState.set_cantidad_cuotas,
                             width="100%",
                         ),
-                        rx.input(
-                            placeholder="Categoría ID",
-                            value=GastoState.categoria_id,
-                            on_change=GastoState.set_categoria_id,
+                        rx.select(
+                            GastoState.categorias_options,
+                            value=GastoState.categoria_option,
+                            on_change=GastoState.set_categoria_option,
                             width="100%",
+                            placeholder="Seleccionar categoría",
                         ),
                         rx.input(
                             placeholder="Tarjeta ID (vacío si efectivo)",
@@ -226,5 +228,9 @@ def gastos_page() -> rx.Component:
             padding_top="8",
         ),
         max_width="900px",
-        on_mount=[GastoState.load_tarjetas, GastoState.load_gastos],
+        on_mount=[
+            GastoState.load_tarjetas,
+            GastoState.load_categorias,
+            GastoState.load_gastos,
+        ],
     )

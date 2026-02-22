@@ -7,8 +7,10 @@ import reflex as rx
 from pydantic import Field
 from sqlmodel import or_, select
 
+from registro_gastos.models.categoria import Categoria
 from registro_gastos.models.gasto import Gasto
 from registro_gastos.models.tarjeta import Tarjeta
+from registro_gastos.seed import seed_categorias
 from registro_gastos.state.auth_state import AuthState
 
 
@@ -19,12 +21,16 @@ class GastoState(rx.State):
 
     tarjetas_options: list[str] = Field(default_factory=list)
 
+    categorias: list[Categoria] = Field(default_factory=list)
+
+    categorias_options: list[str] = Field(default_factory=list)
+
     tarjeta_id: str = ""  # filtro / selección actual
 
     tarjeta_es_titular: bool = False
 
-    def set_categoria_id(self, value: str) -> None:
-        self.categoria_id = value
+    def set_categoria_option(self, value: str) -> None:
+        self.categoria_option = value
 
     def set_tarjeta_id_form(self, value: str) -> None:
         self.tarjeta_id_form = value
@@ -45,7 +51,7 @@ class GastoState(rx.State):
     descripcion: str = ""
     forma_pago: str = "efectivo"  # efectivo | debito | credito
     cantidad_cuotas: str = "1"
-    categoria_id: str = ""
+    categoria_option: str = ""
     tarjeta_id_form: str = ""  # para el alta/edición
 
     error: str = ""
@@ -62,17 +68,53 @@ class GastoState(rx.State):
         self.descripcion = ""
         self.forma_pago = "efectivo"
         self.cantidad_cuotas = "1"
-        self.categoria_id = ""
+        self.categoria_option = ""
         self.tarjeta_id_form = ""
 
     def _parse_int(self, value: str) -> int:
         return int((value or "").strip())
+
+    def _parse_categoria_id_from_option(self, option_value: str) -> int:
+        raw = (option_value or "").strip()
+        if not raw:
+            raise ValueError("empty")
+        return self._parse_int(raw.split("|", 1)[0])
 
     def _parse_int_or_none(self, value: str) -> int | None:
         value = (value or "").strip()
         if not value:
             return None
         return int(value)
+
+    async def load_categorias(self) -> Any:
+        seed_categorias()
+
+        auth = await self.get_state(AuthState)
+        user_id = auth.user_id
+        if not user_id:
+            return rx.redirect("/login")
+
+        with rx.session() as session:
+            self.categorias = list(
+                session.exec(
+                    select(Categoria)
+                    .where(
+                        or_(
+                            Categoria.es_predefinida == True,  # noqa: E712
+                            Categoria.usuario_id == user_id,
+                        )
+                    )
+                    .order_by(Categoria.es_predefinida.desc(), Categoria.nombre.asc())
+                ).all()
+            )
+
+        self.categorias_options = [
+            f"{c.id}|{c.icono} {c.nombre}" for c in self.categorias
+        ]
+        if not self.categoria_option and self.categorias_options:
+            self.categoria_option = self.categorias_options[0]
+
+        return None
 
     def _parse_float(self, value: str) -> float:
         return float((value or "").strip().replace(",", "."))
@@ -226,7 +268,13 @@ class GastoState(rx.State):
             self.descripcion = gasto.descripcion or ""
             self.forma_pago = gasto.forma_pago
             self.cantidad_cuotas = str(gasto.cantidad_cuotas)
-            self.categoria_id = str(gasto.categoria_id)
+            categoria = session.get(Categoria, gasto.categoria_id)
+            if categoria:
+                self.categoria_option = (
+                    f"{categoria.id}|{categoria.icono} {categoria.nombre}"
+                )
+            else:
+                self.categoria_option = ""
             self.tarjeta_id_form = (
                 "" if gasto.tarjeta_id is None else str(gasto.tarjeta_id)
             )
@@ -263,7 +311,7 @@ class GastoState(rx.State):
             return rx.noop()
 
         try:
-            categoria_id = self._parse_int(self.categoria_id)
+            categoria_id = self._parse_categoria_id_from_option(self.categoria_option)
         except ValueError:
             self.error = "Categoría inválida"
             return rx.noop()
@@ -283,6 +331,15 @@ class GastoState(rx.State):
             return rx.noop()
 
         with rx.session() as session:
+            categoria = session.get(Categoria, categoria_id)
+            if not categoria:
+                self.error = "Categoría no encontrada"
+                return rx.noop()
+
+            if not (categoria.es_predefinida or categoria.usuario_id == user_id):
+                self.error = "No tenés permisos para usar esa categoría"
+                return rx.noop()
+
             if self.gasto_id_editando is None:
                 gasto = Gasto(
                     monto=monto,
