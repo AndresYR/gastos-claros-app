@@ -7,11 +7,16 @@ from pydantic import Field
 from sqlmodel import select
 
 from registro_gastos.models.tarjeta import Tarjeta
+from registro_gastos.models.usuario import Usuario
 from registro_gastos.state.auth_state import AuthState
 
 
 class TarjetaState(rx.State):
     tarjetas: list[Tarjeta] = Field(default_factory=list)
+
+    extensiones: list[Tarjeta] = Field(default_factory=list)
+
+    tarjeta_principal_seleccionada_id: int | None = None
 
     tarjeta_id_editando: int | None = None
 
@@ -24,12 +29,23 @@ class TarjetaState(rx.State):
     dia_cierre: str = ""
     dia_vencimiento: str = ""
 
+    compartir_gastos: bool = False
+
+    extension_nombre: str = ""
+    extension_email: str = ""
+    usuario_encontrado_nombre: str = ""
+    extension_error: str = ""
+    extension_success: str = ""
+
     error: str = ""
     success: str = ""
 
     def _clear_messages(self) -> None:
         self.error = ""
         self.success = ""
+        self.extension_error = ""
+        self.extension_success = ""
+        self.usuario_encontrado_nombre = ""
 
     def _reset_form(self) -> None:
         self.tarjeta_id_editando = None
@@ -40,12 +56,135 @@ class TarjetaState(rx.State):
         self.limite = ""
         self.dia_cierre = ""
         self.dia_vencimiento = ""
+        self.compartir_gastos = False
+
+        self.extension_nombre = ""
+        self.extension_email = ""
 
     def _parse_int_or_none(self, value: str) -> int | None:
         value = (value or "").strip()
         if not value:
             return None
         return int(value)
+
+    async def seleccionar_tarjeta_principal(self, tarjeta_principal_id: int) -> Any:
+        self.tarjeta_principal_seleccionada_id = tarjeta_principal_id
+        return await self.load_extensiones(tarjeta_principal_id)
+
+    async def load_extensiones(self, tarjeta_principal_id: int) -> Any:
+        self.extension_error = ""
+        self.extension_success = ""
+
+        auth = await self.get_state(AuthState)
+        usuario_id = auth.user_id
+        if not usuario_id:
+            return rx.redirect("/login")
+
+        with rx.session() as session:
+            principal = session.get(Tarjeta, tarjeta_principal_id)
+            if not principal or principal.usuario_id != usuario_id:
+                self.extensiones = []
+                return None
+
+            self.extensiones = list(
+                session.exec(
+                    select(Tarjeta)
+                    .where(Tarjeta.tarjeta_principal_id == tarjeta_principal_id)
+                    .order_by(Tarjeta.created_at.desc())
+                ).all()
+            )
+
+        return None
+
+    async def buscar_usuario_por_email(self) -> Any:
+        self.extension_error = ""
+        self.extension_success = ""
+        self.usuario_encontrado_nombre = ""
+
+        email = (self.extension_email or "").strip().lower()
+        if not email:
+            self.extension_error = "Email obligatorio"
+            return rx.noop()
+
+        with rx.session() as session:
+            usuario = session.exec(
+                select(Usuario).where(Usuario.email == email)
+            ).first()
+            if not usuario:
+                self.extension_error = f"El usuario con email {email} no está registrado. Pídele que se registre primero."
+                return rx.noop()
+
+            self.usuario_encontrado_nombre = usuario.nombre
+            self.extension_success = f"Usuario encontrado: {usuario.nombre}"
+
+        return rx.noop()
+
+    async def crear_extension(self, tarjeta_principal_id: int) -> Any:
+        self.extension_error = ""
+        self.extension_success = ""
+        self.usuario_encontrado_nombre = ""
+
+        nombre = (self.extension_nombre or "").strip()
+        email = (self.extension_email or "").strip().lower()
+        if not nombre or not email:
+            self.extension_error = "Nombre y email son obligatorios"
+            return rx.noop()
+
+        auth = await self.get_state(AuthState)
+        usuario_actual_id = auth.user_id
+        if not usuario_actual_id:
+            return rx.redirect("/login")
+
+        with rx.session() as session:
+            usuario_ext = session.exec(
+                select(Usuario).where(Usuario.email == email)
+            ).first()
+            if not usuario_ext:
+                self.extension_error = f"El usuario con email {email} no está registrado. Pídele que se registre primero."
+                return rx.noop()
+
+            principal = session.get(Tarjeta, tarjeta_principal_id)
+            if not principal:
+                self.extension_error = "Tarjeta principal no encontrada"
+                return rx.noop()
+
+            if principal.usuario_id != usuario_actual_id:
+                self.extension_error = "No tenés permisos para crear extensiones"
+                return rx.noop()
+
+            if principal.tipo != "credito":
+                self.extension_error = (
+                    "Solo tarjetas de crédito pueden tener extensiones"
+                )
+                return rx.noop()
+
+            if principal.tarjeta_principal_id is not None:
+                self.extension_error = "No se puede crear extensión de una extensión"
+                return rx.noop()
+
+            extension = Tarjeta(
+                nombre=nombre,
+                banco=principal.banco,
+                tipo="credito",
+                usuario_id=usuario_ext.id,
+                tarjeta_principal_id=principal.id,
+                limite=principal.limite,
+                dia_cierre=principal.dia_cierre,
+                dia_vencimiento=principal.dia_vencimiento,
+                compartir_gastos=False,
+            )
+
+            session.add(extension)
+            session.commit()
+            session.refresh(extension)
+
+            self.extension_success = "Extensión creada"
+            self.usuario_encontrado_nombre = usuario_ext.nombre
+
+        self.extension_nombre = ""
+        self.extension_email = ""
+        await self.load_extensiones(tarjeta_principal_id)
+        return await self.load_tarjetas()
 
     def _parse_float_or_none(self, value: str) -> float | None:
         value = (value or "").strip()
@@ -107,6 +246,8 @@ class TarjetaState(rx.State):
             self.dia_vencimiento = (
                 "" if tarjeta.dia_vencimiento is None else str(tarjeta.dia_vencimiento)
             )
+
+            self.compartir_gastos = bool(tarjeta.compartir_gastos)
 
     async def _validar(self) -> tuple[bool, dict[str, Any]]:
         nombre = (self.nombre or "").strip()
@@ -180,6 +321,13 @@ class TarjetaState(rx.State):
                     )
                     return False, {}
 
+        compartir_gastos = bool(self.compartir_gastos)
+
+        # Si es extensión, no puede configurar compartir_gastos
+        if tarjeta_principal_id is not None and compartir_gastos:
+            self.error = "Solo la tarjeta titular puede compartir gastos"
+            return False, {}
+
         return True, {
             "nombre": nombre,
             "banco": banco,
@@ -188,6 +336,7 @@ class TarjetaState(rx.State):
             "limite": limite,
             "dia_cierre": dia_cierre,
             "dia_vencimiento": dia_vencimiento,
+            "compartir_gastos": compartir_gastos,
             "usuario_id": usuario_id,
         }
 
@@ -218,6 +367,7 @@ class TarjetaState(rx.State):
                 tarjeta.limite = payload["limite"]
                 tarjeta.dia_cierre = payload["dia_cierre"]
                 tarjeta.dia_vencimiento = payload["dia_vencimiento"]
+                tarjeta.compartir_gastos = payload["compartir_gastos"]
 
                 session.add(tarjeta)
                 session.commit()

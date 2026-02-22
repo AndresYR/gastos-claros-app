@@ -73,6 +73,14 @@ class Tarjeta(rx.Model, table=True):
         description="Día del mes de vencimiento (1-31, solo para crédito)",
     )
 
+    compartir_gastos: bool = Field(
+        default=False,
+        nullable=False,
+        description="Si el titular comparte la visualización de gastos con extensiones",
+        sa_type=sqlalchemy.Boolean,
+        sa_column_kwargs={"server_default": sqlalchemy.false()},
+    )
+
     # Timestamps
     created_at: datetime = Field(
         default_factory=get_utc_now,

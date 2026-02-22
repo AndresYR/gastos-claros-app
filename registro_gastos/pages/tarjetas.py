@@ -33,6 +33,18 @@ def _tarjeta_row(t: Tarjeta) -> rx.Component:
         ),
         rx.spacer(),
         rx.hstack(
+            rx.cond(
+                (t.tipo == "credito") & (t.tarjeta_principal_id.is_none()),
+                rx.button(
+                    "Extensiones",
+                    on_click=lambda tarjeta_id=t.id: (
+                        TarjetaState.seleccionar_tarjeta_principal(tarjeta_id)
+                    ),
+                    variant="outline",
+                    size="2",
+                ),
+                rx.fragment(),
+            ),
             rx.button(
                 "Editar",
                 on_click=lambda tarjeta_id=t.id: TarjetaState.start_edit(tarjeta_id),
@@ -56,6 +68,18 @@ def _tarjeta_row(t: Tarjeta) -> rx.Component:
     )
 
 
+def _extension_row(t: Tarjeta) -> rx.Component:
+    return rx.hstack(
+        rx.text(t.nombre),
+        rx.spacer(),
+        rx.text(f"Usuario: {t.usuario_id}"),
+        width="100%",
+        padding="2",
+        border="1px solid #E5E7EB",
+        border_radius="8px",
+    )
+
+
 def tarjetas_page() -> rx.Component:
     return rx.container(
         rx.vstack(
@@ -63,6 +87,7 @@ def tarjetas_page() -> rx.Component:
                 rx.heading("Tarjetas", size="7"),
                 rx.spacer(),
                 rx.link("Inicio", href="/"),
+                rx.link("Gastos", href="/gastos"),
                 rx.button("Logout", on_click=AuthState.logout),
                 width="100%",
                 align_items="center",
@@ -133,6 +158,15 @@ def tarjetas_page() -> rx.Component:
                                     on_change=TarjetaState.set_limite,
                                     width="100%",
                                 ),
+                                rx.cond(
+                                    (TarjetaState.tarjeta_principal_id == ""),
+                                    rx.checkbox(
+                                        "Permitir que las extensiones vean mis gastos",
+                                        checked=TarjetaState.compartir_gastos,
+                                        on_change=TarjetaState.set_compartir_gastos,
+                                    ),
+                                    rx.fragment(),
+                                ),
                                 rx.input(
                                     name="dia_cierre",
                                     placeholder="Día de cierre (1-31)",
@@ -183,6 +217,88 @@ def tarjetas_page() -> rx.Component:
                 padding="4",
                 border="1px solid #E5E7EB",
                 border_radius="8px",
+            ),
+            rx.cond(
+                TarjetaState.tarjeta_principal_seleccionada_id.is_not_none(),
+                rx.vstack(
+                    rx.heading("Extensiones", size="5"),
+                    rx.cond(
+                        TarjetaState.extension_error,
+                        rx.callout(
+                            TarjetaState.extension_error,
+                            icon="triangle_alert",
+                            color_scheme="red",
+                        ),
+                        rx.fragment(),
+                    ),
+                    rx.cond(
+                        TarjetaState.extension_success,
+                        rx.callout(
+                            TarjetaState.extension_success,
+                            icon="check",
+                            color_scheme="green",
+                        ),
+                        rx.fragment(),
+                    ),
+                    rx.vstack(
+                        rx.input(
+                            placeholder="Email del usuario",
+                            value=TarjetaState.extension_email,
+                            on_change=TarjetaState.set_extension_email,
+                            width="100%",
+                        ),
+                        rx.button(
+                            "Verificar usuario",
+                            type="button",
+                            on_click=TarjetaState.buscar_usuario_por_email,
+                            variant="outline",
+                        ),
+                        rx.cond(
+                            TarjetaState.usuario_encontrado_nombre,
+                            rx.text(
+                                TarjetaState.usuario_encontrado_nombre,
+                                color="green",
+                                font_size="sm",
+                            ),
+                            rx.fragment(),
+                        ),
+                        rx.input(
+                            placeholder="Nombre en la tarjeta",
+                            value=TarjetaState.extension_nombre,
+                            on_change=TarjetaState.set_extension_nombre,
+                            width="100%",
+                        ),
+                        rx.button(
+                            "Crear extensión",
+                            type="button",
+                            on_click=lambda tarjeta_id=TarjetaState.tarjeta_principal_seleccionada_id: (
+                                TarjetaState.crear_extension(tarjeta_id)
+                            ),
+                            width="100%",
+                        ),
+                        width="100%",
+                        spacing="2",
+                    ),
+                    rx.cond(
+                        TarjetaState.extensiones,
+                        rx.vstack(
+                            rx.foreach(TarjetaState.extensiones, _extension_row),
+                            width="100%",
+                            spacing="2",
+                        ),
+                        rx.callout(
+                            "Esta tarjeta todavía no tiene extensiones",
+                            icon="info",
+                            color_scheme="gray",
+                        ),
+                    ),
+                    width="100%",
+                    padding="4",
+                    border="1px solid #E5E7EB",
+                    border_radius="8px",
+                    spacing="3",
+                ),
+                rx.fragment(),
             ),
             rx.hstack(
                 rx.heading("Mis tarjetas", size="5"),
