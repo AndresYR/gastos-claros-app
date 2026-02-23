@@ -77,6 +77,7 @@ def gastos_page() -> rx.Component:
                 rx.link("Inicio", href="/"),
                 rx.link("Tarjetas", href="/tarjetas"),
                 rx.link("Categorías", href="/categorias"),
+                rx.link("Reporte mensual", href="/reporte-mensual"),
                 rx.button("Logout", on_click=AuthState.logout),
                 width="100%",
                 align_items="center",

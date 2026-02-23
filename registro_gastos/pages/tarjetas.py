@@ -89,6 +89,7 @@ def tarjetas_page() -> rx.Component:
                 rx.link("Inicio", href="/"),
                 rx.link("Categorías", href="/categorias"),
                 rx.link("Gastos", href="/gastos"),
+                rx.link("Reporte mensual", href="/reporte-mensual"),
                 rx.button("Logout", on_click=AuthState.logout),
                 width="100%",
                 align_items="center",

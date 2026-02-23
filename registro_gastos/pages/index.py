@@ -12,6 +12,7 @@ def index_page() -> rx.Component:
                 rx.link("Tarjetas", href="/tarjetas"),
                 rx.link("Categorías", href="/categorias"),
                 rx.link("Gastos", href="/gastos"),
+                rx.link("Reporte mensual", href="/reporte-mensual"),
                 rx.button("Logout", on_click=AuthState.logout),
                 width="100%",
             ),
