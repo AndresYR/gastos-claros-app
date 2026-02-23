@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date
 from typing import Any
 
@@ -8,6 +9,7 @@ from pydantic import Field
 from sqlmodel import or_, select
 
 from registro_gastos.models.categoria import Categoria
+from registro_gastos.models.cuota import Cuota
 from registro_gastos.models.gasto import Gasto
 from registro_gastos.models.tarjeta import Tarjeta
 from registro_gastos.seed import seed_categorias
@@ -21,6 +23,8 @@ class GastoState(rx.State):
 
     tarjetas_options: list[str] = Field(default_factory=list)
 
+    tarjetas_form_options: list[str] = Field(default_factory=list)
+
     categorias: list[Categoria] = Field(default_factory=list)
 
     categorias_options: list[str] = Field(default_factory=list)
@@ -28,6 +32,8 @@ class GastoState(rx.State):
     tarjeta_id: str = ""  # filtro / selección actual
 
     tarjeta_es_titular: bool = False
+
+    cuotas_resumen: dict[str, str] = Field(default_factory=dict)
 
     def set_categoria_option(self, value: str) -> None:
         self.categoria_option = value
@@ -125,6 +131,46 @@ class GastoState(rx.State):
             return None
         return date.fromisoformat(value)
 
+    def _add_months(self, base: date, months: int) -> date:
+        month0 = (base.month - 1) + months
+        year = base.year + (month0 // 12)
+        month = (month0 % 12) + 1
+        day = min(base.day, monthrange(year, month)[1])
+        return date(year, month, day)
+
+    def _sync_cuotas(self, session: Any, gasto: Gasto) -> None:
+        """Sincroniza cuotas para un gasto, preservando el flag `pagada` cuando coincide por número."""
+
+        existentes = list(
+            session.exec(select(Cuota).where(Cuota.gasto_id == gasto.id)).all()
+        )
+        existentes_por_numero = {c.numero_cuota: c for c in existentes}
+
+        for c in existentes:
+            session.delete(c)
+
+        # Forzar que los DELETE se envíen a la DB antes de insertar nuevas cuotas.
+        # Si no, SQLAlchemy puede intentar insertar antes que borrar y chocar con el unique.
+        session.flush()
+
+        cantidad = int(gasto.cantidad_cuotas)
+        monto_por_cuota = float(gasto.monto) / float(cantidad)
+
+        nuevas: list[Cuota] = []
+        for n in range(1, cantidad + 1):
+            anterior = existentes_por_numero.get(n)
+            nuevas.append(
+                Cuota(
+                    gasto_id=gasto.id,
+                    numero_cuota=n,
+                    monto=monto_por_cuota,
+                    fecha_vencimiento=self._add_months(gasto.fecha, n - 1),
+                    pagada=bool(anterior.pagada) if anterior else False,
+                )
+            )
+
+        session.add_all(nuevas)
+
     def _puede_editar_gasto(self, user_id: str, gasto: Gasto) -> bool:
         if gasto.usuario_id == user_id:
             return True
@@ -207,6 +253,10 @@ class GastoState(rx.State):
 
         self.tarjetas_options = [str(t.id) for t in self.tarjetas]
 
+        # En el formulario, el valor "" se usa para limpiar la selección y mostrar placeholder.
+        # Radix no permite items con value="", así que la opción "vacía" NO debe estar en la lista.
+        self.tarjetas_form_options = self.tarjetas_options
+
         if not self.tarjeta_id and self.tarjetas:
             self.tarjeta_id = str(self.tarjetas[0].id)
 
@@ -237,6 +287,32 @@ class GastoState(rx.State):
 
         with rx.session() as session:
             self.gastos = list(session.exec(query.order_by(Gasto.fecha.desc())).all())
+
+            gasto_ids = [g.id for g in self.gastos]
+            resumen: dict[str, str] = {}
+
+            if gasto_ids:
+                cuotas = list(
+                    session.exec(
+                        select(Cuota).where(Cuota.gasto_id.in_(gasto_ids))
+                    ).all()
+                )
+                cuotas_por_gasto: dict[int, list[Cuota]] = {}
+                for c in cuotas:
+                    cuotas_por_gasto.setdefault(c.gasto_id, []).append(c)
+
+                for g in self.gastos:
+                    items = cuotas_por_gasto.get(g.id, [])
+                    total = len(items)
+                    pagadas = sum(1 for c in items if c.pagada)
+                    monto_cuota = (
+                        items[0].monto if items else (g.monto / g.cantidad_cuotas)
+                    )
+                    if total > 1:
+                        resumen[str(g.id)] = f"{pagadas}/{total} | ${monto_cuota:.2f}"
+                    else:
+                        resumen[str(g.id)] = ""
+            self.cuotas_resumen = resumen
 
         return None
 
@@ -310,6 +386,10 @@ class GastoState(rx.State):
             self.error = "Cantidad de cuotas debe ser >= 1"
             return rx.noop()
 
+        if forma_pago != "credito" and cantidad_cuotas != 1:
+            self.error = "Solo crédito puede ser en cuotas"
+            return rx.noop()
+
         try:
             categoria_id = self._parse_categoria_id_from_option(self.categoria_option)
         except ValueError:
@@ -340,6 +420,24 @@ class GastoState(rx.State):
                 self.error = "No tenés permisos para usar esa categoría"
                 return rx.noop()
 
+            if tarjeta_id_form is not None:
+                tarjeta = session.get(Tarjeta, tarjeta_id_form)
+                if not tarjeta:
+                    self.error = "Tarjeta no encontrada"
+                    return rx.noop()
+
+                if tarjeta.usuario_id != user_id:
+                    self.error = "No tenés permisos para usar esa tarjeta"
+                    return rx.noop()
+
+                if forma_pago == "debito" and tarjeta.tipo != "debito":
+                    self.error = "La tarjeta seleccionada no es débito"
+                    return rx.noop()
+
+                if forma_pago == "credito" and tarjeta.tipo != "credito":
+                    self.error = "La tarjeta seleccionada no es crédito"
+                    return rx.noop()
+
             if self.gasto_id_editando is None:
                 gasto = Gasto(
                     monto=monto,
@@ -352,6 +450,10 @@ class GastoState(rx.State):
                     tarjeta_id=tarjeta_id_form,
                 )
                 session.add(gasto)
+                session.commit()
+                session.refresh(gasto)
+
+                self._sync_cuotas(session, gasto)
                 session.commit()
                 self.success = "Gasto creado"
             else:
@@ -373,6 +475,9 @@ class GastoState(rx.State):
                 gasto.tarjeta_id = tarjeta_id_form
 
                 session.add(gasto)
+                session.commit()
+
+                self._sync_cuotas(session, gasto)
                 session.commit()
                 self.success = "Gasto actualizado"
 
@@ -396,6 +501,12 @@ class GastoState(rx.State):
             if not self._puede_editar_gasto(user_id, gasto):
                 self.error = "No tenés permisos para eliminar este gasto"
                 return rx.noop()
+
+            cuotas = list(
+                session.exec(select(Cuota).where(Cuota.gasto_id == gasto.id)).all()
+            )
+            for c in cuotas:
+                session.delete(c)
 
             session.delete(gasto)
             session.commit()

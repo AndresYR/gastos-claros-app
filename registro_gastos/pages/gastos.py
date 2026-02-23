@@ -10,6 +10,7 @@ def _gasto_row(g: Gasto) -> rx.Component:
 
     descripcion = rx.cond(g.descripcion.is_not_none(), g.descripcion, "")
     tarjeta_id = rx.cond(g.tarjeta_id.is_not_none(), g.tarjeta_id, "-")
+    cuotas_resumen = GastoState.cuotas_resumen.get(str(g.id), "")
 
     return rx.hstack(
         rx.vstack(
@@ -24,6 +25,11 @@ def _gasto_row(g: Gasto) -> rx.Component:
                 rx.text(g.monto),
                 rx.text("|"),
                 rx.text(g.forma_pago),
+                rx.cond(
+                    cuotas_resumen,
+                    rx.fragment(rx.text("|"), rx.text(cuotas_resumen)),
+                    rx.fragment(),
+                ),
                 rx.text("|"),
                 rx.text("Tarjeta:"),
                 rx.text(tarjeta_id),
@@ -39,13 +45,13 @@ def _gasto_row(g: Gasto) -> rx.Component:
             rx.hstack(
                 rx.button(
                     "Editar",
-                    on_click=lambda gasto_id=g.id: GastoState.start_edit(gasto_id),
+                    on_click=lambda _: GastoState.start_edit(g.id),
                     variant="outline",
                     size="2",
                 ),
                 rx.button(
                     "Eliminar",
-                    on_click=lambda gasto_id=g.id: GastoState.delete(gasto_id),
+                    on_click=lambda _: GastoState.delete(g.id),
                     color_scheme="red",
                     variant="outline",
                     size="2",
@@ -161,11 +167,12 @@ def gastos_page() -> rx.Component:
                             width="100%",
                             placeholder="Seleccionar categoría",
                         ),
-                        rx.input(
-                            placeholder="Tarjeta ID (vacío si efectivo)",
+                        rx.select(
+                            GastoState.tarjetas_form_options,
                             value=GastoState.tarjeta_id_form,
                             on_change=GastoState.set_tarjeta_id_form,
                             width="100%",
+                            placeholder="Seleccionar tarjeta (vacío si efectivo)",
                         ),
                         rx.hstack(
                             rx.button(
