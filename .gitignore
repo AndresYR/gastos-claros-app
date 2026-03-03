@@ -43,3 +43,6 @@ Thumbs.db
 
 # Backups
 *.bak
+
+# Mock files
+mock/
