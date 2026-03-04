@@ -17,7 +17,12 @@ class State(rx.State):
     """The app state."""
 
 
-app = rx.App()
+app = rx.App(
+    stylesheets=[
+        "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
+        "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap",
+    ],
+)
 app.add_page(index_page, route="/", on_load=AuthState.require_auth)
 app.add_page(login_page, route="/login", on_load=AuthState.require_anon)
 app.add_page(registro_page, route="/registro", on_load=AuthState.require_anon)

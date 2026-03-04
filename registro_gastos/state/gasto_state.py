@@ -262,6 +262,24 @@ class GastoState(rx.State):
 
         return None
 
+    async def load_recientes(self) -> Any:
+        self._clear_messages()
+        auth = await self.get_state(AuthState)
+        user_id = auth.user_id
+        if not user_id:
+            return rx.redirect("/login")
+
+        with rx.session() as session:
+            self.gastos = list(
+                session.exec(
+                    select(Gasto)
+                    .where(Gasto.usuario_id == user_id)
+                    .order_by(Gasto.fecha.desc(), Gasto.created_at.desc())
+                    .limit(5)
+                ).all()
+            )
+        return None
+
     async def load_gastos(self) -> Any:
         self._clear_messages()
 
