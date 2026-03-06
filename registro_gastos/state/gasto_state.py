@@ -63,6 +63,25 @@ class GastoState(rx.State):
     error: str = ""
     success: str = ""
 
+    mostrar_formulario: bool = False
+
+    def toggle_formulario(self):
+        self.mostrar_formulario = not self.mostrar_formulario
+        if not self.mostrar_formulario:
+            self._reset_form()
+
+    def set_tarjeta_id(self, value: str) -> None:
+        self.tarjeta_id = value
+
+    def set_monto(self, value: str) -> None:
+        self.monto = value
+
+    def set_fecha(self, value: str) -> None:
+        self.fecha = value
+
+    def set_mostrar_formulario(self, value: bool) -> None:
+        self.mostrar_formulario = value
+
     def _clear_messages(self) -> None:
         self.error = ""
         self.success = ""

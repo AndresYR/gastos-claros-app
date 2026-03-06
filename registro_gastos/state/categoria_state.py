@@ -25,6 +25,18 @@ class CategoriaState(rx.State):
     error: str = ""
     success: str = ""
 
+    mostrar_formulario: bool = False
+
+    def set_nombre(self, value: str): self.nombre = value
+    def set_icono(self, value: str): self.icono = value
+    def set_color(self, value: str): self.color = value
+    def set_mostrar_formulario(self, value: bool): self.mostrar_formulario = value
+
+    def toggle_formulario(self):
+        self.mostrar_formulario = not self.mostrar_formulario
+        if not self.mostrar_formulario:
+            self._reset_form()
+
     def _clear_messages(self) -> None:
         self.error = ""
         self.success = ""

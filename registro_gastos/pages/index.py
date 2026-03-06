@@ -1,14 +1,10 @@
 # ruff: noqa: F401
 import reflex as rx
-
 from registro_gastos.state.auth_state import AuthState
 from registro_gastos.state.gasto_state import GastoState
 from registro_gastos.state.reporte_mensual_state import ReporteMensualState
 
-
-def _navbar_item(
-    icon: str, label: str, href: str, active: bool = False
-) -> rx.Component:
+def _navbar_item(icon: str, label: str, href: str, active: bool = False) -> rx.Component:
     return rx.link(
         rx.vstack(
             rx.box(
@@ -24,8 +20,7 @@ def _navbar_item(
         class_name="flex flex-col items-center justify-center",
     )
 
-
-def _stat_card(icon: str, label: str, value: str, color_class: str) -> rx.Component:
+def _stat_card(icon: str, label: str, value: rx.Component | str, color_class: str) -> rx.Component:
     return rx.box(
         rx.vstack(
             rx.hstack(
@@ -40,13 +35,15 @@ def _stat_card(icon: str, label: str, value: str, color_class: str) -> rx.Compon
                 spacing="1",
                 align_items="center",
             ),
-            rx.text(value, class_name="text-sm font-bold truncate"),
+            rx.box(
+                value if isinstance(value, rx.Component) else rx.text(value),
+                class_name="text-sm font-bold truncate"
+            ),
             spacing="1",
             align_items="start",
         ),
         class_name="flex flex-col gap-1 rounded-xl bg-white dark:bg-slate-900 p-3 shadow-sm border border-slate-100 dark:border-slate-800",
     )
-
 
 def _recent_gasto_item(gasto: any) -> rx.Component:
     return rx.box(
@@ -74,7 +71,9 @@ def _recent_gasto_item(gasto: any) -> rx.Component:
             ),
             rx.vstack(
                 rx.text(
-                    "-$" + gasto.monto.to_string(),
+                    "-",
+                    "$",
+                    gasto.monto,
                     class_name="text-sm font-bold text-slate-900 dark:text-white",
                 ),
                 rx.box(
@@ -93,7 +92,6 @@ def _recent_gasto_item(gasto: any) -> rx.Component:
         ),
         class_name="bg-white dark:bg-slate-900 rounded-xl p-3 shadow-sm border border-slate-100 dark:border-slate-800 w-full",
     )
-
 
 def index_page() -> rx.Component:
     return rx.box(
@@ -156,7 +154,8 @@ def index_page() -> rx.Component:
                             ),
                             rx.vstack(
                                 rx.text(
-                                    f"${ReporteMensualState.total_mes}",
+                                    "$",
+                                    ReporteMensualState.total_gastado,
                                     class_name="text-4xl font-bold",
                                 ),
                                 rx.text(
@@ -179,8 +178,8 @@ def index_page() -> rx.Component:
                             rx.foreach(
                                 ReporteMensualState.por_forma_pago,
                                 lambda fp: rx.cond(
-                                    fp["label"] == "efectivo",
-                                    f"${fp['total']}",
+                                    fp[0] == "Efectivo",
+                                    rx.text("$", fp[1]),
                                     rx.fragment(),
                                 ),
                             ),
@@ -192,8 +191,8 @@ def index_page() -> rx.Component:
                             rx.foreach(
                                 ReporteMensualState.por_forma_pago,
                                 lambda fp: rx.cond(
-                                    fp["label"] == "credito",
-                                    f"${fp['total']}",
+                                    fp[0] == "Credito",
+                                    rx.text("$", fp[1]),
                                     rx.fragment(),
                                 ),
                             ),
@@ -247,7 +246,7 @@ def index_page() -> rx.Component:
                                                     class_name="size-2 rounded-full bg-[#2094f3]"
                                                 ),
                                                 rx.text(
-                                                    cat["label"],
+                                                    cat[0],
                                                     class_name="text-xs font-medium",
                                                 ),
                                                 spacing="2",
@@ -255,7 +254,7 @@ def index_page() -> rx.Component:
                                             ),
                                             rx.spacer(),
                                             rx.text(
-                                                cat["total"],
+                                                cat[1],
                                                 class_name="text-xs text-slate-500",
                                             ),
                                             width="100%",
@@ -340,5 +339,5 @@ def index_page() -> rx.Component:
             class_name="relative mx-auto max-w-[430px] min-h-screen bg-[#f5f7f8] dark:bg-[#101a22] flex flex-col pb-32 w-full",
         ),
         class_name="bg-[#f5f7f8] dark:bg-[#101a22] font-display text-slate-900 dark:text-slate-100 antialiased overflow-x-hidden min-h-screen flex justify-center",
-        on_mount=[ReporteMensualState.init_defaults, GastoState.load_recientes],
+        on_mount=[ReporteMensualState.cargar_reporte, GastoState.load_recientes],
     )

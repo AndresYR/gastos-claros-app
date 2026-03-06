@@ -1,244 +1,276 @@
 import reflex as rx
-
 from registro_gastos.models.gasto import Gasto
-from registro_gastos.state.auth_state import AuthState
+from registro_gastos.models.tarjeta import Tarjeta
+from registro_gastos.models.categoria import Categoria
 from registro_gastos.state.gasto_state import GastoState
 
-
-def _gasto_row(g: Gasto) -> rx.Component:
-    puede_editar = (g.usuario_id == AuthState.user_id) | GastoState.tarjeta_es_titular
-
-    descripcion = rx.cond(g.descripcion.is_not_none(), g.descripcion, "")
-    tarjeta_id = rx.cond(g.tarjeta_id.is_not_none(), g.tarjeta_id, "-")
-    cuotas_resumen = GastoState.cuotas_resumen.get(str(g.id), "")
-
-    return rx.hstack(
+def _navbar_item(icon: str, label: str, href: str, active: bool = False) -> rx.Component:
+    return rx.link(
         rx.vstack(
-            rx.hstack(
-                rx.text(g.fecha),
-                rx.text("-"),
-                rx.text(descripcion),
-                spacing="2",
+            rx.box(
+                icon,
+                class_name=f"material-symbols-outlined {'fill-1' if active else ''} text-[24px]",
             ),
-            rx.hstack(
-                rx.text("$"),
-                rx.text(g.monto),
-                rx.text("|"),
-                rx.text(g.forma_pago),
-                rx.cond(
-                    cuotas_resumen,
-                    rx.fragment(rx.text("|"), rx.text(cuotas_resumen)),
-                    rx.fragment(),
-                ),
-                rx.text("|"),
-                rx.text("Tarjeta:"),
-                rx.text(tarjeta_id),
-                spacing="2",
-            ),
+            rx.text(label, class_name="text-[10px] font-medium"),
             spacing="1",
-            align_items="start",
-            width="100%",
+            align_items="center",
+            class_name=f"py-1 {'text-[#2094f3]' if active else 'text-slate-500 dark:text-slate-400'}",
         ),
-        rx.spacer(),
-        rx.cond(
-            puede_editar,
-            rx.hstack(
-                rx.button(
-                    "Editar",
-                    on_click=lambda _: GastoState.start_edit(g.id),
-                    variant="outline",
-                    size="2",
-                ),
-                rx.button(
-                    "Eliminar",
-                    on_click=lambda _: GastoState.delete(g.id),
-                    color_scheme="red",
-                    variant="outline",
-                    size="2",
-                ),
-                spacing="2",
-            ),
-            rx.badge("Solo lectura", color_scheme="gray"),
-        ),
-        width="100%",
-        padding="3",
-        border="1px solid #E5E7EB",
-        border_radius="8px",
-        align_items="center",
+        href=href,
+        class_name="flex flex-col items-center justify-center",
     )
 
+def _gasto_item(g: Gasto) -> rx.Component:
+    # Necesitamos acceder a la categoría e icono, pero en rx.foreach solo tenemos el objeto Gasto
+    # Por simplicidad en este MVP, usaremos un icono genérico o buscaremos la forma de pasar la info
+    return rx.box(
+        rx.hstack(
+            rx.box(
+                rx.box("receipt_long", class_name="material-symbols-outlined"),
+                class_name="w-12 h-12 rounded-xl bg-[#2094f3]/10 flex items-center justify-center text-[#2094f3]",
+            ),
+            rx.vstack(
+                rx.text(
+                    rx.cond(g.descripcion, g.descripcion, "Sin descripción"),
+                    class_name="font-bold text-slate-800 dark:text-slate-100 truncate"
+                ),
+                rx.hstack(
+                    rx.text(g.forma_pago.upper(), class_name="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded font-medium"),
+                    rx.text(g.fecha.to_string(), class_name="text-xs text-slate-400"),
+                    spacing="2", align_items="center",
+                ),
+                spacing="0", align_items="start",
+            ),
+            rx.spacer(),
+            rx.vstack(
+                rx.text("-", "$", g.monto, class_name="font-bold text-slate-800 dark:text-slate-100"),
+                rx.cond(
+                    g.cantidad_cuotas > 1,
+                    rx.text(g.cantidad_cuotas, " cuotas", class_name="text-[10px] text-[#2094f3] font-bold"),
+                    rx.fragment()
+                ),
+                spacing="0", align_items="end",
+            ),
+            rx.menu.root(
+                rx.menu.trigger(
+                    rx.button(rx.box("more_vert", class_name="material-symbols-outlined text-slate-400"), variant="ghost", size="1")
+                ),
+                rx.menu.content(
+                    rx.menu.item("Editar", on_click=lambda: [GastoState.start_edit(g.id), GastoState.set_mostrar_formulario(True)]),
+                    rx.menu.separator(),
+                    rx.menu.item("Eliminar", color_scheme="red", on_click=lambda: GastoState.delete(g.id)),
+                ),
+            ),
+            spacing="3",
+            align_items="center",
+            width="100%",
+        ),
+        class_name="bg-white dark:bg-slate-900 rounded-xl p-3 shadow-sm border border-slate-100 dark:border-slate-800",
+    )
 
-def gastos_page() -> rx.Component:
-    return rx.container(
+def _gasto_form() -> rx.Component:
+    return rx.box(
         rx.vstack(
             rx.hstack(
-                rx.heading("Gastos", size="7"),
-                rx.spacer(),
-                rx.link("Inicio", href="/"),
-                rx.link("Tarjetas", href="/tarjetas"),
-                rx.link("Categorías", href="/categorias"),
-                rx.link("Reporte mensual", href="/reporte-mensual"),
-                rx.button("Logout", on_click=AuthState.logout),
-                width="100%",
-                align_items="center",
-            ),
-            rx.cond(
-                GastoState.error,
-                rx.callout(
-                    GastoState.error,
-                    icon="triangle_alert",
-                    color_scheme="red",
-                ),
-                rx.fragment(),
-            ),
-            rx.cond(
-                GastoState.success,
-                rx.callout(
-                    GastoState.success,
-                    icon="check",
-                    color_scheme="green",
-                ),
-                rx.fragment(),
-            ),
-            rx.vstack(
-                rx.heading("Seleccionar tarjeta", size="4"),
-                rx.select(
-                    GastoState.tarjetas_options,
-                    value=GastoState.tarjeta_id,
-                    on_change=[GastoState.set_tarjeta_id, GastoState.load_gastos],
-                    width="100%",
-                ),
-                rx.text(
-                    rx.cond(
-                        GastoState.tarjeta_es_titular,
-                        "Modo titular: podés editar todos los gastos",
-                        "Modo extensión: podés editar solo tus gastos",
-                    ),
-                    color="gray",
-                    font_size="sm",
-                ),
-                width="100%",
-                spacing="2",
-            ),
-            rx.vstack(
                 rx.heading(
-                    rx.cond(
-                        GastoState.gasto_id_editando.is_not_none(),
-                        "Editar gasto",
-                        "Nuevo gasto",
-                    ),
-                    size="5",
+                    rx.cond(GastoState.gasto_id_editando, "Editar Gasto", "Nuevo Gasto"),
+                    class_name="text-lg font-bold"
                 ),
-                rx.form(
+                rx.spacer(),
+                rx.button(
+                    rx.box("close", class_name="material-symbols-outlined text-slate-400"),
+                    on_click=GastoState.toggle_formulario,
+                    variant="ghost",
+                    size="1",
+                ),
+                width="100%",
+                margin_bottom="2",
+            ),
+            rx.form(
+                rx.vstack(
+                    # Monto centralizado
                     rx.vstack(
-                        rx.input(
-                            placeholder="Monto (ej: 5000)",
-                            value=GastoState.monto,
-                            on_change=GastoState.set_monto,
-                            width="100%",
+                        rx.text("MONTO", class_name="text-slate-500 text-[10px] font-bold tracking-widest"),
+                        rx.hstack(
+                            rx.text("$", class_name="text-3xl font-bold text-slate-400"),
+                            rx.input(
+                                placeholder="0,00",
+                                value=GastoState.monto,
+                                on_change=GastoState.set_monto,
+                                class_name="text-4xl font-bold bg-transparent border-none focus:ring-0 text-slate-900 dark:text-slate-100 p-0 text-center w-40",
+                            ),
+                            spacing="1", align_items="center",
                         ),
-                        rx.input(
-                            placeholder="Fecha (YYYY-MM-DD)",
-                            value=GastoState.fecha,
-                            on_change=GastoState.set_fecha,
-                            width="100%",
+                        class_name="py-4 w-full", align_items="center",
+                    ),
+                    rx.grid(
+                        rx.vstack(
+                            rx.text("FECHA", class_name="text-[10px] font-bold text-[#2094f3] uppercase"),
+                            rx.input(
+                                type="date",
+                                value=GastoState.fecha,
+                                on_change=GastoState.set_fecha,
+                                class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                            ),
+                            spacing="1", align_items="start",
                         ),
-                        rx.input(
-                            placeholder="Descripción",
-                            value=GastoState.descripcion,
-                            on_change=GastoState.set_descripcion,
-                            width="100%",
+                        rx.vstack(
+                            rx.text("DESCRIPCIÓN", class_name="text-[10px] font-bold text-[#2094f3] uppercase"),
+                            rx.input(
+                                placeholder="Ej: Supermercado",
+                                value=GastoState.descripcion,
+                                on_change=GastoState.set_descripcion,
+                                class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                            ),
+                            spacing="1", align_items="start",
                         ),
-                        rx.select(
-                            ["efectivo", "debito", "credito"],
-                            value=GastoState.forma_pago,
-                            on_change=GastoState.set_forma_pago,
-                            width="100%",
-                        ),
-                        rx.input(
-                            placeholder="Cantidad de cuotas",
-                            value=GastoState.cantidad_cuotas,
-                            on_change=GastoState.set_cantidad_cuotas,
-                            width="100%",
-                        ),
+                        columns="2", spacing="3", width="100%",
+                    ),
+                    rx.vstack(
+                        rx.text("CATEGORÍA", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-2"),
                         rx.select(
                             GastoState.categorias_options,
                             value=GastoState.categoria_option,
                             on_change=GastoState.set_categoria_option,
-                            width="100%",
-                            placeholder="Seleccionar categoría",
+                            class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
                         ),
+                        spacing="1", align_items="start", width="100%",
+                    ),
+                    rx.vstack(
+                        rx.text("MÉTODO DE PAGO", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-2"),
                         rx.select(
-                            GastoState.tarjetas_form_options,
-                            value=GastoState.tarjeta_id_form,
-                            on_change=GastoState.set_tarjeta_id_form,
-                            width="100%",
-                            placeholder="Seleccionar tarjeta (vacío si efectivo)",
+                            ["efectivo", "debito", "credito"],
+                            value=GastoState.forma_pago,
+                            on_change=GastoState.set_forma_pago,
+                            class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
                         ),
+                        spacing="1", align_items="start", width="100%",
+                    ),
+                    rx.cond(
+                        GastoState.forma_pago != "efectivo",
+                        rx.vstack(
+                            rx.text("TARJETA", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-2"),
+                            rx.select(
+                                GastoState.tarjetas_form_options,
+                                value=GastoState.tarjeta_id_form,
+                                on_change=GastoState.set_tarjeta_id_form,
+                                class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                            ),
+                            spacing="1", align_items="start", width="100%",
+                        ),
+                    ),
+                    rx.cond(
+                        GastoState.forma_pago == "credito",
+                        rx.vstack(
+                            rx.text("CUOTAS", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-2"),
+                            rx.select(
+                                ["1", "3", "6", "12", "18", "24"],
+                                value=GastoState.cantidad_cuotas,
+                                on_change=GastoState.set_cantidad_cuotas,
+                                class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                            ),
+                            spacing="1", align_items="start", width="100%",
+                        ),
+                    ),
+                    rx.button(
+                        rx.cond(GastoState.gasto_id_editando, "Actualizar Gasto", "Guardar Gasto"),
+                        on_click=GastoState.save,
+                        class_name="w-full bg-[#2094f3] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-4",
+                    ),
+                    spacing="2",
+                    width="100%",
+                ),
+            ),
+            width="100%",
+            max_width="380px",
+            padding="6",
+            class_name="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800",
+        ),
+        class_name="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm",
+    )
+
+def gastos_page() -> rx.Component:
+    return rx.box(
+        rx.box(
+            # Header
+            rx.box(
+                rx.vstack(
+                    rx.hstack(
                         rx.hstack(
-                            rx.button(
-                                rx.cond(
-                                    GastoState.gasto_id_editando.is_not_none(),
-                                    "Guardar cambios",
-                                    "Crear gasto",
-                                ),
-                                type="button",
-                                on_click=GastoState.save,
-                                width="100%",
-                            ),
-                            rx.button(
-                                "Cancelar",
-                                type="button",
-                                on_click=GastoState.start_create,
-                                variant="outline",
-                                width="100%",
-                            ),
-                            width="100%",
-                            spacing="2",
+                            rx.box("account_balance_wallet", class_name="material-symbols-outlined text-[#2094f3] text-3xl"),
+                            rx.heading("Gastos Claros", class_name="text-xl font-bold tracking-tight"),
+                            spacing="2", align_items="center",
                         ),
-                        spacing="3",
+                        rx.button(rx.box("search", class_name="material-symbols-outlined"), variant="ghost", size="2"),
+                        justify_content="space-between", width="100%",
+                    ),
+                    # Selector de Tarjeta (Filtro principal)
+                    rx.box(
+                        rx.select(
+                            GastoState.tarjetas_options,
+                            placeholder="Seleccionar tarjeta...",
+                            value=GastoState.tarjeta_id,
+                            on_change=GastoState.set_tarjeta_id,
+                            class_name="w-full mt-4 bg-slate-50 dark:bg-slate-800 border-none rounded-xl text-sm font-semibold",
+                        ),
                         width="100%",
                     ),
-                    reset_on_submit=False,
-                    width="100%",
+                    spacing="0", width="100%",
                 ),
-                width="100%",
-                padding="4",
-                border="1px solid #E5E7EB",
-                border_radius="8px",
+                class_name="sticky top-0 z-10 bg-white dark:bg-slate-900 px-4 pt-6 pb-4 border-b border-slate-200 dark:border-slate-800",
             ),
-            rx.hstack(
-                rx.heading("Gastos", size="5"),
-                rx.spacer(),
-                rx.button(
-                    "Refrescar",
-                    on_click=GastoState.load_gastos,
-                    variant="outline",
-                ),
-                width="100%",
-                align_items="center",
-            ),
-            rx.cond(
-                GastoState.gastos,
+            # Content
+            rx.box(
                 rx.vstack(
-                    rx.foreach(GastoState.gastos, _gasto_row),
-                    spacing="3",
-                    width="100%",
+                    rx.cond(
+                        GastoState.error,
+                        rx.callout(GastoState.error, icon="triangle_alert", color_scheme="red", class_name="w-full mx-4"),
+                    ),
+                    rx.cond(
+                        GastoState.success,
+                        rx.callout(GastoState.success, icon="check", color_scheme="green", class_name="w-full mx-4"),
+                    ),
+                    rx.cond(
+                        GastoState.gastos,
+                        rx.vstack(
+                            rx.foreach(GastoState.gastos, _gasto_item),
+                            spacing="3", width="100%", padding="4",
+                        ),
+                        rx.vstack(
+                            rx.box("receipt_long", class_name="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-800 mb-2"),
+                            rx.text("No hay gastos registrados para esta tarjeta", class_name="text-slate-400 text-sm"),
+                            width="100%", align_items="center", padding_y="12",
+                        )
+                    ),
+                    spacing="0", width="100%",
                 ),
-                rx.callout(
-                    "No hay gastos para la tarjeta seleccionada",
-                    icon="info",
-                    color_scheme="gray",
-                ),
+                class_name="flex-1 overflow-y-auto pb-32 bg-[#f5f7f8] dark:bg-[#101a22]",
             ),
-            spacing="4",
-            width="100%",
-            padding_top="8",
+            # FAB
+            rx.button(
+                rx.box("add", class_name="material-symbols-outlined text-3xl"),
+                on_click=lambda: [GastoState.start_create(), GastoState.set_mostrar_formulario(True)],
+                class_name="fixed bottom-24 right-6 size-14 rounded-full bg-[#2094f3] shadow-lg shadow-[#2094f3]/40 text-white active:scale-95 transition-transform flex items-center justify-center z-20",
+            ),
+            # Modal
+            rx.cond(GastoState.mostrar_formulario, _gasto_form()),
+            # Bottom Nav
+            rx.box(
+                rx.grid(
+                    _navbar_item("dashboard", "Dashboard", "/"),
+                    _navbar_item("receipt_long", "Gastos", "/gastos", active=True),
+                    _navbar_item("credit_card", "Tarjetas", "/tarjetas"),
+                    _navbar_item("category", "Categorías", "/categorias"),
+                    _navbar_item("query_stats", "Reportes", "/reporte-mensual"),
+                    _navbar_item("group", "Compartido", "/"),
+                    columns="6",
+                    align_items="center",
+                    class_name="max-w-[430px] mx-auto",
+                ),
+                class_name="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-2 pb-6 pt-2",
+            ),
+            class_name="relative flex h-screen w-full flex-col overflow-hidden max-w-[430px] mx-auto border-x border-slate-200 dark:border-slate-800 shadow-xl bg-white dark:bg-slate-900",
         ),
-        max_width="900px",
-        on_mount=[
-            GastoState.load_tarjetas,
-            GastoState.load_categorias,
-            GastoState.load_gastos,
-        ],
+        class_name="bg-[#f5f7f8] dark:bg-[#101a22] font-display text-slate-900 dark:text-slate-100 antialiased overflow-x-hidden min-h-screen flex justify-center",
+        on_mount=[GastoState.load_tarjetas, GastoState.load_categorias, GastoState.load_gastos],
     )

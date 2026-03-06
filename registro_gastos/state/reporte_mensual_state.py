@@ -18,19 +18,29 @@ class ReporteMensualState(rx.State):
     anio: str = ""
     mes: str = ""
 
-    total_mes: str = "0.00"
+    total_gastado: str = "0.00"
+    cantidad_gastos: int = 0
 
-    por_categoria: list[dict[str, str]] = Field(default_factory=list)
-    por_forma_pago: list[dict[str, str]] = Field(default_factory=list)
-    por_tarjeta: list[dict[str, str]] = Field(default_factory=list)
+    # Cambiamos a lista de tuplas para facilitar el acceso en el frontend (item[0], item[1])
+    por_categoria: list[list[str]] = Field(default_factory=list)
+    por_forma_pago: list[list[str]] = Field(default_factory=list)
+    por_tarjeta: list[list[str]] = Field(default_factory=list)
 
     error: str = ""
 
-    def set_anio(self, value: str) -> None:
-        self.anio = value
-
-    def set_mes(self, value: str) -> None:
-        self.mes = value
+    @rx.var(cache=True)
+    def periodo_label(self) -> str:
+        if not self.mes or not self.anio:
+            return ""
+        meses = [
+            "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+        ]
+        try:
+            m = int(self.mes) - 1
+            return f"{meses[m]} {self.anio}"
+        except:
+            return ""
 
     def _clear_error(self) -> None:
         self.error = ""
@@ -40,18 +50,43 @@ class ReporteMensualState(rx.State):
 
     def _month_range(self, year: int, month: int) -> tuple[date, date]:
         start = date(year, month, 1)
-        end = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+        if month == 12:
+            end = date(year + 1, 1, 1)
+        else:
+            end = date(year, month + 1, 1)
         return start, end
 
-    async def init_defaults(self) -> Any:
+    async def prev_month(self):
+        m = int(self.mes)
+        a = int(self.anio)
+        if m == 1:
+            self.mes = "12"
+            self.anio = str(a - 1)
+        else:
+            self.mes = str(m - 1)
+        return await self.cargar_reporte()
+
+    async def next_month(self):
+        m = int(self.mes)
+        a = int(self.anio)
+        if m == 12:
+            self.mes = "1"
+            self.anio = str(a + 1)
+        else:
+            self.mes = str(m + 1)
+        return await self.cargar_reporte()
+
+    async def cargar_reporte(self) -> Any:
+        """Alias para cargar el reporte inicializando valores si es necesario."""
         today = date.today()
         if not self.anio:
             self.anio = str(today.year)
         if not self.mes:
             self.mes = str(today.month)
-        return await self.load_reporte()
+        
+        return await self.load_data()
 
-    async def load_reporte(self) -> Any:
+    async def load_data(self) -> Any:
         self._clear_error()
 
         auth = await self.get_state(AuthState)
@@ -66,25 +101,27 @@ class ReporteMensualState(rx.State):
             self.error = "Mes/año inválido"
             return rx.noop()
 
-        if not (1 <= month <= 12):
-            self.error = "Mes inválido"
-            return rx.noop()
-
         start, end = self._month_range(year, month)
 
         with rx.session() as session:
-            total = session.exec(
-                select(func.coalesce(func.sum(Gasto.monto), 0.0)).where(
+            # Total y Cantidad
+            stats = session.exec(
+                select(
+                    func.coalesce(func.sum(Gasto.monto), 0.0),
+                    func.count(Gasto.id)
+                ).where(
                     (Gasto.usuario_id == user_id)
                     & (Gasto.fecha >= start)
                     & (Gasto.fecha < end)
                 )
             ).one()
-            self.total_mes = f"{float(total):.2f}"
+            
+            self.total_gastado = f"{float(stats[0]):.2f}"
+            self.cantidad_gastos = int(stats[1])
 
+            # Por Categoría
             cat_rows = session.exec(
                 select(
-                    Categoria.id,
                     Categoria.nombre,
                     Categoria.icono,
                     func.sum(Gasto.monto).label("total"),
@@ -95,17 +132,15 @@ class ReporteMensualState(rx.State):
                     & (Gasto.fecha >= start)
                     & (Gasto.fecha < end)
                 )
-                .group_by(Categoria.id, Categoria.nombre, Categoria.icono)
+                .group_by(Categoria.nombre, Categoria.icono)
                 .order_by(func.sum(Gasto.monto).desc())
             ).all()
             self.por_categoria = [
-                {
-                    "label": f"{icono} {nombre}",
-                    "total": f"{float(total_cat):.2f}",
-                }
-                for (_id, nombre, icono, total_cat) in cat_rows
+                [f"{icono} {nombre}", f"{float(total_cat):.2f}"]
+                for (nombre, icono, total_cat) in cat_rows
             ]
 
+            # Por Forma de Pago
             fp_rows = session.exec(
                 select(Gasto.forma_pago, func.sum(Gasto.monto).label("total"))
                 .where(
@@ -117,16 +152,13 @@ class ReporteMensualState(rx.State):
                 .order_by(func.sum(Gasto.monto).desc())
             ).all()
             self.por_forma_pago = [
-                {
-                    "label": str(forma_pago),
-                    "total": f"{float(total_fp):.2f}",
-                }
+                [str(forma_pago).capitalize(), f"{float(total_fp):.2f}"]
                 for (forma_pago, total_fp) in fp_rows
             ]
 
+            # Por Tarjeta
             tarjeta_rows = session.exec(
                 select(
-                    Tarjeta.id,
                     Tarjeta.nombre,
                     Tarjeta.banco,
                     func.sum(Gasto.monto).label("total"),
@@ -138,15 +170,12 @@ class ReporteMensualState(rx.State):
                     & (Gasto.fecha >= start)
                     & (Gasto.fecha < end)
                 )
-                .group_by(Tarjeta.id, Tarjeta.nombre, Tarjeta.banco)
+                .group_by(Tarjeta.nombre, Tarjeta.banco)
                 .order_by(func.sum(Gasto.monto).desc())
             ).all()
             self.por_tarjeta = [
-                {
-                    "label": f"{nombre} ({banco})",
-                    "total": f"{float(total_t):.2f}",
-                }
-                for (_id, nombre, banco, total_t) in tarjeta_rows
+                [f"{nombre} ({banco})", f"{float(total_t):.2f}"]
+                for (nombre, banco, total_t) in tarjeta_rows
             ]
 
         return None

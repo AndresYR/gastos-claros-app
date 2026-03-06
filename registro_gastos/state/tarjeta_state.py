@@ -42,6 +42,17 @@ class TarjetaState(rx.State):
 
     mostrar_formulario: bool = False
 
+    def set_nombre(self, value: str): self.nombre = value
+    def set_banco(self, value: str): self.banco = value
+    def set_tipo(self, value: str): self.tipo = value
+    def set_limite(self, value: str): self.limite = value
+    def set_dia_cierre(self, value: str): self.dia_cierre = value
+    def set_dia_vencimiento(self, value: str): self.dia_vencimiento = value
+    def set_compartir_gastos(self, value: bool): self.compartir_gastos = value
+    def set_mostrar_formulario(self, value: bool): self.mostrar_formulario = value
+    def set_extension_nombre(self, value: str): self.extension_nombre = value
+    def set_extension_email(self, value: str): self.extension_email = value
+
     def toggle_formulario(self):
         self.mostrar_formulario = not self.mostrar_formulario
         if not self.mostrar_formulario:

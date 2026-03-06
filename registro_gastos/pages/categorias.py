@@ -1,175 +1,243 @@
 import reflex as rx
-
 from registro_gastos.models.categoria import Categoria
-from registro_gastos.state.auth_state import AuthState
 from registro_gastos.state.categoria_state import CategoriaState
 
-
-def _categoria_row(c: Categoria) -> rx.Component:
-    actions = rx.cond(
-        c.es_predefinida,
-        rx.badge("Sistema", color_scheme="gray"),
-        rx.hstack(
-            rx.button(
-                "Editar",
-                on_click=lambda categoria_id=c.id: CategoriaState.start_edit(
-                    categoria_id
-                ),
-                variant="outline",
-                size="2",
+def _navbar_item(icon: str, label: str, href: str, active: bool = False) -> rx.Component:
+    return rx.link(
+        rx.vstack(
+            rx.box(
+                icon,
+                class_name=f"material-symbols-outlined {'fill-1' if active else ''} text-[24px]",
             ),
-            rx.button(
-                "Eliminar",
-                on_click=lambda categoria_id=c.id: CategoriaState.delete(categoria_id),
-                color_scheme="red",
-                variant="outline",
-                size="2",
-            ),
-            spacing="2",
+            rx.text(label, class_name="text-[10px] font-medium"),
+            spacing="1",
+            align_items="center",
+            class_name=f"py-1 {'text-[#2094f3]' if active else 'text-slate-500 dark:text-slate-400'}",
         ),
+        href=href,
+        class_name="flex flex-col items-center justify-center",
     )
 
-    return rx.hstack(
+def _categoria_card(c: Categoria) -> rx.Component:
+    return rx.box(
         rx.hstack(
-            rx.text(c.icono),
-            rx.text(c.nombre),
+            rx.box(
+                c.icono,
+                class_name="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg",
+                style={"background_color": f"{c.color}20"}, # 20 is for transparency
+            ),
+            rx.vstack(
+                rx.text(c.nombre, class_name="text-slate-800 dark:text-slate-200 text-sm font-semibold"),
+                rx.cond(
+                    c.es_predefinida,
+                    rx.text("Predefinida", class_name="text-[10px] text-slate-400 font-medium"),
+                    rx.fragment()
+                ),
+                spacing="0", align_items="start",
+            ),
             rx.spacer(),
-            rx.box(width="14px", height="14px", background_color=c.color),
-            spacing="2",
+            rx.cond(
+                ~c.es_predefinida,
+                rx.hstack(
+                    rx.button(
+                        rx.box("edit", class_name="material-symbols-outlined text-sm"),
+                        on_click=lambda: [CategoriaState.start_edit(c.id), CategoriaState.set_mostrar_formulario(True)],
+                        variant="ghost", size="1", color_scheme="gray"
+                    ),
+                    rx.button(
+                        rx.box("delete", class_name="material-symbols-outlined text-sm"),
+                        on_click=lambda: CategoriaState.delete(c.id),
+                        variant="ghost", size="1", color_scheme="red"
+                    ),
+                    spacing="1",
+                ),
+                rx.fragment()
+            ),
+            spacing="3",
             align_items="center",
             width="100%",
         ),
-        rx.spacer(),
-        actions,
-        width="100%",
-        padding="3",
-        border="1px solid #E5E7EB",
-        border_radius="8px",
-        align_items="center",
+        class_name="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm",
     )
 
-
-def categorias_page() -> rx.Component:
-    return rx.container(
+def _categoria_form() -> rx.Component:
+    return rx.box(
         rx.vstack(
             rx.hstack(
-                rx.heading("Categorías", size="7"),
-                rx.spacer(),
-                rx.link("Inicio", href="/"),
-                rx.link("Tarjetas", href="/tarjetas"),
-                rx.link("Gastos", href="/gastos"),
-                rx.link("Reporte mensual", href="/reporte-mensual"),
-                rx.button("Logout", on_click=AuthState.logout),
-                width="100%",
-                align_items="center",
-            ),
-            rx.cond(
-                CategoriaState.error,
-                rx.callout(
-                    CategoriaState.error,
-                    icon="triangle_alert",
-                    color_scheme="red",
-                ),
-                rx.fragment(),
-            ),
-            rx.cond(
-                CategoriaState.success,
-                rx.callout(
-                    CategoriaState.success,
-                    icon="check",
-                    color_scheme="green",
-                ),
-                rx.fragment(),
-            ),
-            rx.vstack(
                 rx.heading(
-                    rx.cond(
-                        CategoriaState.categoria_id_editando.is_not_none(),
-                        "Editar categoría",
-                        "Nueva categoría",
-                    ),
-                    size="5",
+                    rx.cond(CategoriaState.categoria_id_editando, "Editar Categoría", "Nueva Categoría"),
+                    class_name="text-lg font-bold"
                 ),
-                rx.form(
-                    rx.vstack(
-                        rx.input(
-                            placeholder="Nombre (ej: Supermercado)",
-                            value=CategoriaState.nombre,
-                            on_change=CategoriaState.set_nombre,
-                            width="100%",
-                        ),
-                        rx.input(
-                            placeholder="Icono (ej: 🛒)",
-                            value=CategoriaState.icono,
-                            on_change=CategoriaState.set_icono,
-                            width="100%",
-                        ),
-                        rx.input(
-                            placeholder="Color (ej: #4CAF50)",
-                            value=CategoriaState.color,
-                            on_change=CategoriaState.set_color,
-                            width="100%",
-                        ),
-                        rx.hstack(
-                            rx.button(
-                                rx.cond(
-                                    CategoriaState.categoria_id_editando.is_not_none(),
-                                    "Guardar cambios",
-                                    "Crear categoría",
-                                ),
-                                type="button",
-                                on_click=CategoriaState.save,
-                                width="100%",
-                            ),
-                            rx.button(
-                                "Cancelar",
-                                type="button",
-                                on_click=CategoriaState.start_create,
-                                variant="outline",
-                                width="100%",
-                            ),
-                            width="100%",
-                            spacing="2",
-                        ),
-                        spacing="3",
-                        width="100%",
-                    ),
-                    reset_on_submit=False,
-                    width="100%",
-                ),
-                width="100%",
-                padding="4",
-                border="1px solid #E5E7EB",
-                border_radius="8px",
-            ),
-            rx.hstack(
-                rx.heading("Listado", size="5"),
                 rx.spacer(),
                 rx.button(
-                    "Refrescar",
-                    on_click=CategoriaState.load_categorias,
-                    variant="outline",
+                    rx.box("close", class_name="material-symbols-outlined text-slate-400"),
+                    on_click=CategoriaState.toggle_formulario,
+                    variant="ghost",
+                    size="1",
                 ),
                 width="100%",
-                align_items="center",
+                margin_bottom="4",
             ),
-            rx.cond(
-                CategoriaState.categorias,
+            rx.vstack(
+                rx.hstack(
+                    rx.box(
+                        rx.cond(CategoriaState.icono, CategoriaState.icono, "✨"),
+                        class_name="h-12 w-12 rounded-full bg-slate-50 dark:bg-slate-700 shadow-inner flex items-center justify-center text-2xl border border-slate-200 dark:border-slate-600",
+                    ),
+                    rx.vstack(
+                        rx.text("NOMBRE", class_name="text-[10px] font-bold text-[#2094f3] uppercase"),
+                        rx.input(
+                            placeholder="Ej: Netflix, Gym...",
+                            value=CategoriaState.nombre,
+                            on_change=CategoriaState.set_nombre,
+                            class_name="w-full bg-transparent border-0 border-b border-slate-300 dark:border-slate-600 p-0 focus:ring-0 focus:border-[#2094f3] text-slate-900 dark:text-slate-100 font-medium",
+                        ),
+                        spacing="0", align_items="start", width="100%",
+                    ),
+                    spacing="4", align_items="center", width="100%",
+                ),
                 rx.vstack(
-                    rx.foreach(CategoriaState.categorias, _categoria_row),
-                    spacing="3",
+                    rx.text("ICONO (EMOJI)", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-4"),
+                    rx.input(
+                        placeholder="Pega un emoji aquí",
+                        value=CategoriaState.icono,
+                        on_change=CategoriaState.set_icono,
+                        class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#2094f3] text-sm",
+                    ),
+                    spacing="1", align_items="start", width="100%",
+                ),
+                rx.vstack(
+                    rx.text("COLOR", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-4"),
+                    rx.input(
+                        type="color",
+                        value=CategoriaState.color,
+                        on_change=CategoriaState.set_color,
+                        class_name="w-full h-10 p-1 rounded-lg bg-slate-50 dark:bg-slate-800 border-none cursor-pointer",
+                    ),
+                    spacing="1", align_items="start", width="100%",
+                ),
+                rx.button(
+                    rx.cond(CategoriaState.categoria_id_editando, "Actualizar", "Guardar Categoría"),
+                    on_click=CategoriaState.save,
+                    class_name="w-full bg-[#2094f3] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-6",
+                ),
+                width="100%",
+                spacing="2",
+            ),
+            width="100%",
+            max_width="380px",
+            padding="6",
+            class_name="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800",
+        ),
+        class_name="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm",
+    )
+
+def categorias_page() -> rx.Component:
+    return rx.box(
+        rx.box(
+            # Header
+            rx.box(
+                rx.hstack(
+                    rx.link(
+                        rx.box("arrow_back_ios", class_name="material-symbols-outlined text-[#2094f3]"),
+                        href="/",
+                        class_name="size-10 flex items-center justify-center"
+                    ),
+                    rx.heading("Categorías", class_name="text-slate-900 dark:text-slate-100 text-lg font-bold flex-1 text-center"),
+                    rx.box(
+                        rx.button(
+                            rx.box("add", class_name="material-symbols-outlined"),
+                            on_click=lambda: [CategoriaState.start_create(), CategoriaState.set_mostrar_formulario(True)],
+                            class_name="flex items-center justify-center rounded-full h-10 w-10 bg-[#2094f3] text-white shadow-lg shadow-[#2094f3]/30"
+                        ),
+                        class_name="size-10 flex items-center justify-end"
+                    ),
+                    width="100%",
+                    align_items="center",
+                ),
+                class_name="sticky top-0 z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-4 py-4 border-b border-slate-100 dark:border-slate-800",
+            ),
+            # Content
+            rx.box(
+                rx.vstack(
+                    rx.cond(
+                        CategoriaState.error,
+                        rx.callout(CategoriaState.error, icon="triangle_alert", color_scheme="red", class_name="w-full mx-4"),
+                    ),
+                    rx.cond(
+                        CategoriaState.success,
+                        rx.callout(CategoriaState.success, icon="check", color_scheme="green", class_name="w-full mx-4"),
+                    ),
+                    # Predefined
+                    rx.box(
+                        rx.hstack(
+                            rx.text("PREDEFINIDAS", class_name="text-slate-900 dark:text-slate-100 text-sm font-bold uppercase tracking-wider"),
+                            rx.spacer(),
+                            rx.text("Solo lectura", class_name="text-xs text-slate-400 font-medium"),
+                            width="100%", margin_bottom="4",
+                        ),
+                        rx.grid(
+                            rx.foreach(
+                                CategoriaState.categorias,
+                                lambda c: rx.cond(c.es_predefinida, _categoria_card(c), rx.fragment())
+                            ),
+                            columns="1",
+                            spacing="3",
+                            width="100%",
+                        ),
+                        class_name="px-4 pt-6 w-full",
+                    ),
+                    # My Categories
+                    rx.box(
+                        rx.hstack(
+                            rx.text("MIS CATEGORÍAS", class_name="text-slate-900 dark:text-slate-100 text-sm font-bold uppercase tracking-wider"),
+                            rx.spacer(),
+                            width="100%", margin_bottom="4",
+                        ),
+                        rx.grid(
+                            rx.foreach(
+                                CategoriaState.categorias,
+                                lambda c: rx.cond(~c.es_predefinida, _categoria_card(c), rx.fragment())
+                            ),
+                            rx.button(
+                                rx.hstack(
+                                    rx.box("add_circle", class_name="material-symbols-outlined text-[#2094f3]"),
+                                    rx.text("Nueva", class_name="text-slate-400 text-sm font-medium"),
+                                    spacing="2", align_items="center"
+                                ),
+                                on_click=lambda: [CategoriaState.start_create(), CategoriaState.set_mostrar_formulario(True)],
+                                class_name="flex items-center justify-center p-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-[#2094f3] transition-colors bg-transparent h-full",
+                            ),
+                            columns="1",
+                            spacing="3",
+                            width="100%",
+                        ),
+                        class_name="px-4 pt-8 w-full",
+                    ),
+                    spacing="0",
                     width="100%",
                 ),
-                rx.callout(
-                    "No hay categorías disponibles",
-                    icon="info",
-                    color_scheme="gray",
-                ),
+                class_name="flex-1 overflow-y-auto pb-32 bg-white dark:bg-slate-900",
             ),
-            spacing="4",
-            width="100%",
-            padding_top="8",
+            # Modal
+            rx.cond(CategoriaState.mostrar_formulario, _categoria_form()),
+            # Bottom Nav
+            rx.box(
+                rx.grid(
+                    _navbar_item("dashboard", "Dashboard", "/"),
+                    _navbar_item("receipt_long", "Gastos", "/gastos"),
+                    _navbar_item("credit_card", "Tarjetas", "/tarjetas"),
+                    _navbar_item("category", "Categorías", "/categorias", active=True),
+                    _navbar_item("query_stats", "Reportes", "/reporte-mensual"),
+                    _navbar_item("group", "Compartido", "/"),
+                    columns="6",
+                    align_items="center",
+                    class_name="max-w-[430px] mx-auto",
+                ),
+                class_name="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-2 pb-6 pt-2",
+            ),
+            class_name="relative flex h-screen w-full flex-col overflow-hidden max-w-[430px] mx-auto border-x border-slate-200 dark:border-slate-800 shadow-xl bg-white dark:bg-slate-900",
         ),
-        max_width="900px",
+        class_name="bg-[#f5f7f8] dark:bg-[#101a22] font-display text-slate-900 dark:text-slate-100 antialiased overflow-x-hidden min-h-screen flex justify-center",
         on_mount=CategoriaState.load_categorias,
     )
