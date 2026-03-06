@@ -40,6 +40,13 @@ class TarjetaState(rx.State):
     error: str = ""
     success: str = ""
 
+    mostrar_formulario: bool = False
+
+    def toggle_formulario(self):
+        self.mostrar_formulario = not self.mostrar_formulario
+        if not self.mostrar_formulario:
+            self._reset_form()
+
     def _clear_messages(self) -> None:
         self.error = ""
         self.success = ""
@@ -373,6 +380,7 @@ class TarjetaState(rx.State):
                 session.commit()
                 self.success = "Tarjeta actualizada"
 
+        self.mostrar_formulario = False
         self._reset_form()
         return await self.load_tarjetas()
 
