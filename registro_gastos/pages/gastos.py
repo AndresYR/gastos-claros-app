@@ -66,6 +66,45 @@ def _gasto_item(g: Gasto) -> rx.Component:
         class_name="bg-white dark:bg-slate-900 rounded-xl p-3 shadow-sm border border-slate-100 dark:border-slate-800",
     )
 
+def _mini_card(t: Tarjeta) -> rx.Component:
+    is_selected = GastoState.tarjeta_id_form == t.id.to_string()
+    
+    return rx.box(
+        rx.vstack(
+            rx.hstack(
+                rx.box(
+                    rx.cond(t.tipo == "credito", "credit_card", "payments"),
+                    class_name="material-symbols-outlined text-sm opacity-70",
+                ),
+                rx.spacer(),
+                rx.cond(
+                    is_selected,
+                    rx.box("check_circle", class_name="material-symbols-outlined text-base"),
+                    rx.fragment()
+                ),
+                width="100%",
+                align_items="center",
+            ),
+            rx.vstack(
+                rx.text(t.nombre, class_name="text-[11px] font-bold truncate w-full leading-tight"),
+                rx.text(t.banco, class_name="text-[9px] opacity-80 truncate w-full leading-tight"),
+                spacing="0",
+                align_items="start",
+                width="100%",
+            ),
+            spacing="2",
+            align_items="start",
+            justify_content="center",
+            height="100%",
+        ),
+        on_click=lambda: GastoState.set_tarjeta_id_form(t.id.to_string()),
+        class_name=rx.cond(
+            is_selected,
+            "w-28 h-20 p-2.5 rounded-xl bg-[#2094f3] text-white shadow-lg shadow-[#2094f3]/30 shrink-0 cursor-pointer transition-all border-2 border-[#2094f3]",
+            "w-28 h-20 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 shrink-0 cursor-pointer hover:border-[#2094f3]/50 transition-all border-2 border-transparent"
+        ),
+    )
+
 def _gasto_form() -> rx.Component:
     return rx.box(
         rx.vstack(
@@ -135,31 +174,45 @@ def _gasto_form() -> rx.Component:
                         ),
                         spacing="0", align_items="start", width="100%",
                     ),
-                    rx.grid(
+                    rx.vstack(
+                        rx.text("Método de pago", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
+                        rx.grid(
+                            rx.button(
+                                "Efectivo",
+                                on_click=lambda: GastoState.set_forma_pago("efectivo"),
+                                class_name=rx.cond(GastoState.forma_pago == "efectivo", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                                size="2", variant="surface", radius="full"
+                            ),
+                            rx.button(
+                                "Débito",
+                                on_click=lambda: GastoState.set_forma_pago("debito"),
+                                class_name=rx.cond(GastoState.forma_pago == "debito", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                                size="2", variant="surface", radius="full"
+                            ),
+                            rx.button(
+                                "Crédito",
+                                on_click=lambda: GastoState.set_forma_pago("credito"),
+                                class_name=rx.cond(GastoState.forma_pago == "credito", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                                size="2", variant="surface", radius="full"
+                            ),
+                            columns="3", spacing="2", width="100%",
+                        ),
+                        spacing="2", align_items="start", width="100%",
+                    ),
+                    rx.cond(
+                        GastoState.forma_pago != "efectivo",
                         rx.vstack(
-                            rx.text("Método de pago", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
-                            rx.select(
-                                ["efectivo", "debito", "credito"],
-                                value=GastoState.forma_pago,
-                                on_change=GastoState.set_forma_pago,
-                                class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
-                            ),
-                            spacing="0", align_items="start",
-                        ),
-                        rx.cond(
-                            GastoState.forma_pago != "efectivo",
-                            rx.vstack(
-                                rx.text("Tarjeta", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
-                                rx.select(
-                                    GastoState.tarjetas_form_options,
-                                    value=GastoState.tarjeta_id_form,
-                                    on_change=GastoState.set_tarjeta_id_form,
-                                    class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
+                            rx.text("Seleccionar Tarjeta", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
+                            rx.box(
+                                rx.hstack(
+                                    rx.foreach(GastoState.tarjetas_filtradas, _mini_card),
+                                    spacing="3",
+                                    padding_bottom="2",
                                 ),
-                                spacing="0", align_items="start",
+                                class_name="w-full overflow-x-auto no-scrollbar pb-2 flex",
                             ),
+                            spacing="0", align_items="start", width="100%",
                         ),
-                        columns="2", spacing="3", width="100%",
                     ),
                     rx.cond(
                         GastoState.forma_pago == "credito",

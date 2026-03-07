@@ -5,7 +5,6 @@ from datetime import date
 from typing import Any
 
 import reflex as rx
-from pydantic import Field
 from sqlmodel import or_, select
 
 from registro_gastos.models.categoria import Categoria
@@ -17,23 +16,23 @@ from registro_gastos.state.auth_state import AuthState
 
 
 class GastoState(rx.State):
-    gastos: list[Gasto] = Field(default_factory=list)
-
-    tarjetas: list[Tarjeta] = Field(default_factory=list)
-
-    tarjetas_options: list[str] = Field(default_factory=list)
-
-    tarjetas_form_options: list[str] = Field(default_factory=list)
-
-    categorias: list[Categoria] = Field(default_factory=list)
-
-    categorias_options: list[str] = Field(default_factory=list)
+    gastos: list[Gasto] = []
+    tarjetas: list[Tarjeta] = []
+    tarjetas_options: list[str] = []
+    tarjetas_form_options: list[str] = []
+    categorias: list[Categoria] = []
+    categorias_options: list[str] = []
 
     tarjeta_id: str = ""  # filtro / selección actual
-
     tarjeta_es_titular: bool = False
+    cuotas_resumen: dict[str, str] = {}
 
-    cuotas_resumen: dict[str, str] = Field(default_factory=dict)
+    @rx.var
+    def tarjetas_filtradas(self) -> list[Tarjeta]:
+        # Aseguramos que tarjetas sea una lista antes de iterar para evitar errores de compilación
+        if not isinstance(self.tarjetas, list):
+            return []
+        return [t for t in self.tarjetas if t.tipo == self.forma_pago]
 
     def set_categoria_option(self, value: str) -> None:
         self.categoria_option = value
@@ -158,8 +157,6 @@ class GastoState(rx.State):
         return date(year, month, day)
 
     def _sync_cuotas(self, session: Any, gasto: Gasto) -> None:
-        """Sincroniza cuotas para un gasto, preservando el flag `pagada` cuando coincide por número."""
-
         existentes = list(
             session.exec(select(Cuota).where(Cuota.gasto_id == gasto.id)).all()
         )
@@ -168,8 +165,6 @@ class GastoState(rx.State):
         for c in existentes:
             session.delete(c)
 
-        # Forzar que los DELETE se envíen a la DB antes de insertar nuevas cuotas.
-        # Si no, SQLAlchemy puede intentar insertar antes que borrar y chocar con el unique.
         session.flush()
 
         cantidad = int(gasto.cantidad_cuotas)
@@ -216,7 +211,6 @@ class GastoState(rx.State):
                 self.tarjeta_es_titular = False
                 return select(Gasto).where(False)
 
-            # Titular: ve sus gastos + extensiones
             if tarjeta.tarjeta_principal_id is None:
                 if tarjeta.usuario_id != user_id:
                     self.tarjeta_es_titular = False
@@ -235,7 +229,6 @@ class GastoState(rx.State):
                     )
                 )
 
-            # Extensión: ve sus gastos + gastos titular si compartir_gastos
             if tarjeta.usuario_id != user_id:
                 self.tarjeta_es_titular = False
                 return select(Gasto).where(False)
@@ -271,9 +264,6 @@ class GastoState(rx.State):
             )
 
         self.tarjetas_options = [str(t.id) for t in self.tarjetas]
-
-        # En el formulario, el valor "" se usa para limpiar la selección y mostrar placeholder.
-        # Radix no permite items con value="", así que la opción "vacía" NO debe estar en la lista.
         self.tarjetas_form_options = self.tarjetas_options
 
         if not self.tarjeta_id and self.tarjetas:
