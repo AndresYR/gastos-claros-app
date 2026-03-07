@@ -35,6 +35,7 @@ class AuthState(rx.State):
         self.refresh_token = ""
         self.user_id = ""
         self.user_email = ""
+        self.mostrando_confirmacion_logout = False
 
     async def load_user(self) -> Any | None:
         self._clear_error()
