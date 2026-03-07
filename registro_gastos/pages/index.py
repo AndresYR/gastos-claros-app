@@ -121,12 +121,23 @@ def index_page() -> rx.Component:
                         ),
                         spacing="3",
                     ),
-                    rx.button(
-                        rx.box(
-                            "notifications",
-                            class_name="material-symbols-outlined text-slate-700 dark:text-slate-300",
+                    rx.hstack(
+                        rx.button(
+                            rx.box(
+                                "notifications",
+                                class_name="material-symbols-outlined text-slate-700 dark:text-slate-300",
+                            ),
+                            class_name="size-10 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700",
                         ),
-                        class_name="size-10 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700",
+                        rx.button(
+                            rx.box(
+                                "logout",
+                                class_name="material-symbols-outlined text-red-500",
+                            ),
+                            on_click=AuthState.logout,
+                            class_name="size-10 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700",
+                        ),
+                        spacing="2",
                     ),
                     justify_content="space-between",
                     align_items="center",
