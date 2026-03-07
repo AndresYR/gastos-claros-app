@@ -21,8 +21,6 @@ def _navbar_item(icon: str, label: str, href: str, active: bool = False) -> rx.C
     )
 
 def _gasto_item(g: Gasto) -> rx.Component:
-    # Necesitamos acceder a la categoría e icono, pero en rx.foreach solo tenemos el objeto Gasto
-    # Por simplicidad en este MVP, usaremos un icono genérico o buscaremos la forma de pasar la info
     return rx.box(
         rx.hstack(
             rx.box(
@@ -84,6 +82,7 @@ def _gasto_form() -> rx.Component:
                     size="1",
                 ),
                 width="100%",
+                align_items="center",
                 margin_bottom="2",
             ),
             rx.form(
@@ -93,91 +92,94 @@ def _gasto_form() -> rx.Component:
                         rx.text("MONTO", class_name="text-slate-500 text-[10px] font-bold tracking-widest"),
                         rx.hstack(
                             rx.text("$", class_name="text-3xl font-bold text-slate-400"),
-                            rx.input(
+                            rx.el.input(
                                 placeholder="0,00",
                                 value=GastoState.monto,
                                 on_change=GastoState.set_monto,
-                                class_name="text-4xl font-bold bg-transparent border-none focus:ring-0 text-slate-900 dark:text-slate-100 p-0 text-center w-40",
+                                class_name="text-4xl font-bold bg-transparent border-none focus:ring-0 text-slate-900 dark:text-slate-100 p-0 text-center w-40 outline-none",
                             ),
                             spacing="1", align_items="center",
                         ),
-                        class_name="py-4 w-full", align_items="center",
+                        class_name="py-4 w-full border-b border-slate-100 dark:border-slate-800 mb-4", align_items="center",
                     ),
                     rx.grid(
                         rx.vstack(
-                            rx.text("FECHA", class_name="text-[10px] font-bold text-[#2094f3] uppercase"),
-                            rx.input(
+                            rx.text("Fecha", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                            rx.el.input(
                                 type="date",
                                 value=GastoState.fecha,
                                 on_change=GastoState.set_fecha,
-                                class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                                class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
                             ),
-                            spacing="1", align_items="start",
+                            spacing="0", align_items="start",
                         ),
                         rx.vstack(
-                            rx.text("DESCRIPCIÓN", class_name="text-[10px] font-bold text-[#2094f3] uppercase"),
-                            rx.input(
+                            rx.text("Descripción", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                            rx.el.input(
                                 placeholder="Ej: Supermercado",
                                 value=GastoState.descripcion,
                                 on_change=GastoState.set_descripcion,
-                                class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                                class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
                             ),
-                            spacing="1", align_items="start",
+                            spacing="0", align_items="start",
                         ),
                         columns="2", spacing="3", width="100%",
                     ),
                     rx.vstack(
-                        rx.text("CATEGORÍA", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-2"),
+                        rx.text("Categoría", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
                         rx.select(
                             GastoState.categorias_options,
                             value=GastoState.categoria_option,
                             on_change=GastoState.set_categoria_option,
-                            class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                            class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
                         ),
-                        spacing="1", align_items="start", width="100%",
+                        spacing="0", align_items="start", width="100%",
                     ),
-                    rx.vstack(
-                        rx.text("MÉTODO DE PAGO", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-2"),
-                        rx.select(
-                            ["efectivo", "debito", "credito"],
-                            value=GastoState.forma_pago,
-                            on_change=GastoState.set_forma_pago,
-                            class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
-                        ),
-                        spacing="1", align_items="start", width="100%",
-                    ),
-                    rx.cond(
-                        GastoState.forma_pago != "efectivo",
+                    rx.grid(
                         rx.vstack(
-                            rx.text("TARJETA", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-2"),
+                            rx.text("Método de pago", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
                             rx.select(
-                                GastoState.tarjetas_form_options,
-                                value=GastoState.tarjeta_id_form,
-                                on_change=GastoState.set_tarjeta_id_form,
-                                class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                                ["efectivo", "debito", "credito"],
+                                value=GastoState.forma_pago,
+                                on_change=GastoState.set_forma_pago,
+                                class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
                             ),
-                            spacing="1", align_items="start", width="100%",
+                            spacing="0", align_items="start",
                         ),
+                        rx.cond(
+                            GastoState.forma_pago != "efectivo",
+                            rx.vstack(
+                                rx.text("Tarjeta", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
+                                rx.select(
+                                    GastoState.tarjetas_form_options,
+                                    value=GastoState.tarjeta_id_form,
+                                    on_change=GastoState.set_tarjeta_id_form,
+                                    class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
+                                ),
+                                spacing="0", align_items="start",
+                            ),
+                        ),
+                        columns="2", spacing="3", width="100%",
                     ),
                     rx.cond(
                         GastoState.forma_pago == "credito",
                         rx.vstack(
-                            rx.text("CUOTAS", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-2"),
+                            rx.text("Cuotas", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
                             rx.select(
                                 ["1", "3", "6", "12", "18", "24"],
                                 value=GastoState.cantidad_cuotas,
                                 on_change=GastoState.set_cantidad_cuotas,
-                                class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none text-xs",
+                                class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
                             ),
-                            spacing="1", align_items="start", width="100%",
+                            spacing="0", align_items="start", width="100%",
                         ),
                     ),
                     rx.button(
                         rx.cond(GastoState.gasto_id_editando, "Actualizar Gasto", "Guardar Gasto"),
                         on_click=GastoState.save,
-                        class_name="w-full bg-[#2094f3] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-4",
+                        class_name="w-full bg-[#2094f3] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-8 transition-all active:scale-95",
                     ),
-                    spacing="2",
+                    spacing="0",
                     width="100%",
                 ),
             ),
@@ -211,7 +213,7 @@ def gastos_page() -> rx.Component:
                             placeholder="Seleccionar tarjeta...",
                             value=GastoState.tarjeta_id,
                             on_change=GastoState.set_tarjeta_id,
-                            class_name="w-full mt-4 bg-slate-50 dark:bg-slate-800 border-none rounded-xl text-sm font-semibold",
+                            class_name="w-full mt-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold",
                         ),
                         width="100%",
                     ),

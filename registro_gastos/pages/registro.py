@@ -4,7 +4,7 @@ from registro_gastos.state.auth_state import AuthState
 def registro_page() -> rx.Component:
     return rx.box(
         rx.box(
-            # Header / Navigation (No fijo para mejor centrado)
+            # Header / Navigation
             rx.hstack(
                 rx.link(
                     rx.box("arrow_back_ios_new", class_name="material-symbols-outlined text-slate-900 dark:text-slate-100"),
@@ -48,9 +48,10 @@ def registro_page() -> rx.Component:
                         rx.text("Nombre completo", class_name="text-slate-900 dark:text-slate-100 text-sm font-semibold ml-1"),
                         rx.box(
                             rx.box("person", class_name="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"),
-                            rx.input(
+                            rx.el.input(
                                 name="nombre",
                                 placeholder="Tu nombre y apellido",
+                                required=True,
                                 class_name="w-full rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-[#2094f3]/50 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 h-14 pl-12 pr-4 placeholder:text-slate-400 text-base font-normal transition-all outline-none",
                             ),
                             class_name="relative w-full"
@@ -61,10 +62,11 @@ def registro_page() -> rx.Component:
                         rx.text("Email", class_name="text-slate-900 dark:text-slate-100 text-sm font-semibold ml-1"),
                         rx.box(
                             rx.box("mail", class_name="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"),
-                            rx.input(
+                            rx.el.input(
                                 name="email",
                                 placeholder="ejemplo@correo.com",
                                 type="email",
+                                required=True,
                                 class_name="w-full rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-[#2094f3]/50 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 h-14 pl-12 pr-4 placeholder:text-slate-400 text-base font-normal transition-all outline-none",
                             ),
                             class_name="relative w-full"
@@ -75,10 +77,11 @@ def registro_page() -> rx.Component:
                         rx.text("Contraseña", class_name="text-slate-900 dark:text-slate-100 text-sm font-semibold ml-1"),
                         rx.box(
                             rx.box("lock", class_name="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"),
-                            rx.input(
+                            rx.el.input(
                                 name="password",
                                 placeholder="Crea una contraseña",
                                 type="password",
+                                required=True,
                                 class_name="w-full rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-[#2094f3]/50 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 h-14 pl-12 pr-12 placeholder:text-slate-400 text-base font-normal transition-all outline-none",
                             ),
                             rx.box("visibility", class_name="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer"),

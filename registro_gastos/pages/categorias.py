@@ -24,7 +24,7 @@ def _categoria_card(c: Categoria) -> rx.Component:
             rx.box(
                 c.icono,
                 class_name="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg",
-                style={"background_color": f"{c.color}20"}, # 20 is for transparency
+                style={"background_color": f"{c.color}20"},
             ),
             rx.vstack(
                 rx.text(c.nombre, class_name="text-slate-800 dark:text-slate-200 text-sm font-semibold"),
@@ -76,53 +76,50 @@ def _categoria_form() -> rx.Component:
                     size="1",
                 ),
                 width="100%",
+                align_items="center",
                 margin_bottom="4",
             ),
             rx.vstack(
-                rx.hstack(
-                    rx.box(
-                        rx.cond(CategoriaState.icono, CategoriaState.icono, "✨"),
-                        class_name="h-12 w-12 rounded-full bg-slate-50 dark:bg-slate-700 shadow-inner flex items-center justify-center text-2xl border border-slate-200 dark:border-slate-600",
+                rx.vstack(
+                    rx.text("Nombre de la categoría", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                    rx.el.input(
+                        placeholder="Ej: Netflix, Gym...",
+                        value=CategoriaState.nombre,
+                        on_change=CategoriaState.set_nombre,
+                        class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                    ),
+                    width="100%", spacing="0", align_items="start",
+                ),
+                rx.grid(
+                    rx.vstack(
+                        rx.text("Icono (Emoji)", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                        rx.el.input(
+                            placeholder="✨",
+                            value=CategoriaState.icono,
+                            on_change=CategoriaState.set_icono,
+                            class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-center text-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                        ),
+                        spacing="0", align_items="start",
                     ),
                     rx.vstack(
-                        rx.text("NOMBRE", class_name="text-[10px] font-bold text-[#2094f3] uppercase"),
-                        rx.input(
-                            placeholder="Ej: Netflix, Gym...",
-                            value=CategoriaState.nombre,
-                            on_change=CategoriaState.set_nombre,
-                            class_name="w-full bg-transparent border-0 border-b border-slate-300 dark:border-slate-600 p-0 focus:ring-0 focus:border-[#2094f3] text-slate-900 dark:text-slate-100 font-medium",
+                        rx.text("Color", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                        rx.el.input(
+                            type="color",
+                            value=CategoriaState.color,
+                            on_change=CategoriaState.set_color,
+                            class_name="w-full h-[46px] p-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer",
                         ),
-                        spacing="0", align_items="start", width="100%",
+                        spacing="0", align_items="start",
                     ),
-                    spacing="4", align_items="center", width="100%",
-                ),
-                rx.vstack(
-                    rx.text("ICONO (EMOJI)", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-4"),
-                    rx.input(
-                        placeholder="Pega un emoji aquí",
-                        value=CategoriaState.icono,
-                        on_change=CategoriaState.set_icono,
-                        class_name="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#2094f3] text-sm",
-                    ),
-                    spacing="1", align_items="start", width="100%",
-                ),
-                rx.vstack(
-                    rx.text("COLOR", class_name="text-[10px] font-bold text-[#2094f3] uppercase mt-4"),
-                    rx.input(
-                        type="color",
-                        value=CategoriaState.color,
-                        on_change=CategoriaState.set_color,
-                        class_name="w-full h-10 p-1 rounded-lg bg-slate-50 dark:bg-slate-800 border-none cursor-pointer",
-                    ),
-                    spacing="1", align_items="start", width="100%",
+                    columns="2", spacing="3", width="100%", class_name="mt-4",
                 ),
                 rx.button(
                     rx.cond(CategoriaState.categoria_id_editando, "Actualizar", "Guardar Categoría"),
                     on_click=CategoriaState.save,
-                    class_name="w-full bg-[#2094f3] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-6",
+                    class_name="w-full bg-[#2094f3] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-8 transition-all active:scale-95",
                 ),
                 width="100%",
-                spacing="2",
+                spacing="0",
             ),
             width="100%",
             max_width="380px",

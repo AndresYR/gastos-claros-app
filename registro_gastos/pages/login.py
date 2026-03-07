@@ -34,11 +34,12 @@ def login_page() -> rx.Component:
                             rx.text("Correo electrónico", class_name="text-sm font-medium text-slate-700 dark:text-slate-300"),
                             rx.box(
                                 rx.box("mail", class_name="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg"),
-                                rx.input(
+                                rx.el.input(
                                     name="email",
                                     placeholder="ejemplo@correo.com",
                                     type="email",
-                                    class_name="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#2094f3] focus:border-[#2094f3] outline-none transition-all placeholder:text-slate-400 text-slate-900 dark:text-slate-100",
+                                    required=True,
+                                    class_name="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#2094f3] focus:border-[#2094f3] outline-none transition-all placeholder:text-slate-400 text-slate-900 dark:text-slate-100 text-sm",
                                 ),
                                 class_name="relative w-full"
                             ),
@@ -54,11 +55,12 @@ def login_page() -> rx.Component:
                             ),
                             rx.box(
                                 rx.box("lock", class_name="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg"),
-                                rx.input(
+                                rx.el.input(
                                     name="password",
                                     placeholder="••••••••",
                                     type="password",
-                                    class_name="w-full pl-10 pr-12 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#2094f3] focus:border-[#2094f3] outline-none transition-all placeholder:text-slate-400 text-slate-900 dark:text-slate-100",
+                                    required=True,
+                                    class_name="w-full pl-10 pr-12 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#2094f3] focus:border-[#2094f3] outline-none transition-all placeholder:text-slate-400 text-slate-900 dark:text-slate-100 text-sm",
                                 ),
                                 rx.button(
                                     rx.box("visibility", class_name="material-symbols-outlined text-xl"),

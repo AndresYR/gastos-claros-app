@@ -45,7 +45,7 @@ def _card_item(t: Tarjeta) -> rx.Component:
                     margin_bottom="3",
                 ),
                 rx.heading(t.nombre, class_name="font-bold text-lg"),
-                rx.text(f"{t.banco}", class_name="text-sm text-slate-500 dark:text-slate-400 mb-4"),
+                rx.text(t.banco, class_name="text-sm text-slate-500 dark:text-slate-400 mb-4"),
                 
                 rx.cond(
                     is_credito,
@@ -116,48 +116,72 @@ def _tarjeta_form() -> rx.Component:
             ),
             rx.form(
                 rx.vstack(
-                    rx.input(
-                        placeholder="Nombre de la tarjeta",
-                        value=TarjetaState.nombre,
-                        on_change=TarjetaState.set_nombre,
-                        class_name="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#2094f3] text-sm",
+                    rx.vstack(
+                        rx.text("Nombre de la tarjeta", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                        rx.el.input(
+                            placeholder="Ej: Mi Débito Galicia",
+                            value=TarjetaState.nombre,
+                            on_change=TarjetaState.set_nombre,
+                            class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                        ),
+                        width="100%", spacing="0", align_items="start",
                     ),
-                    rx.input(
-                        placeholder="Banco emisor",
-                        value=TarjetaState.banco,
-                        on_change=TarjetaState.set_banco,
-                        class_name="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#2094f3] text-sm",
+                    rx.vstack(
+                        rx.text("Banco emisor", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                        rx.el.input(
+                            placeholder="Ej: Galicia, Santander...",
+                            value=TarjetaState.banco,
+                            on_change=TarjetaState.set_banco,
+                            class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                        ),
+                        width="100%", spacing="0", align_items="start",
                     ),
-                    rx.select(
-                        ["debito", "credito"],
-                        value=TarjetaState.tipo,
-                        on_change=TarjetaState.set_tipo,
-                        class_name="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#2094f3] text-sm",
+                    rx.vstack(
+                        rx.text("Tipo de tarjeta", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                        rx.select(
+                            ["debito", "credito"],
+                            value=TarjetaState.tipo,
+                            on_change=TarjetaState.set_tipo,
+                            class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
+                        ),
+                        width="100%", spacing="0", align_items="start",
                     ),
                     rx.cond(
                         TarjetaState.tipo == "credito",
                         rx.vstack(
-                            rx.input(
-                                placeholder="Límite de crédito",
-                                value=TarjetaState.limite,
-                                on_change=TarjetaState.set_limite,
-                                class_name="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#2094f3] text-sm",
+                            rx.vstack(
+                                rx.text("Límite de crédito", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                                rx.el.input(
+                                    placeholder="Ej: 500000",
+                                    value=TarjetaState.limite,
+                                    on_change=TarjetaState.set_limite,
+                                    class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                                ),
+                                width="100%", spacing="0", align_items="start",
                             ),
                             rx.grid(
-                                rx.input(
-                                    placeholder="Cierre (Día)",
-                                    value=TarjetaState.dia_cierre,
-                                    on_change=TarjetaState.set_dia_cierre,
-                                    class_name="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#2094f3] text-sm",
+                                rx.vstack(
+                                    rx.text("Cierre (Día)", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                                    rx.el.input(
+                                        placeholder="Ej: 20",
+                                        value=TarjetaState.dia_cierre,
+                                        on_change=TarjetaState.set_dia_cierre,
+                                        class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                                    ),
+                                    spacing="0", align_items="start",
                                 ),
-                                rx.input(
-                                    placeholder="Venc. (Día)",
-                                    value=TarjetaState.dia_vencimiento,
-                                    on_change=TarjetaState.set_dia_vencimiento,
-                                    class_name="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#2094f3] text-sm",
+                                rx.vstack(
+                                    rx.text("Venc. (Día)", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                                    rx.el.input(
+                                        placeholder="Ej: 2",
+                                        value=TarjetaState.dia_vencimiento,
+                                        on_change=TarjetaState.set_dia_vencimiento,
+                                        class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                                    ),
+                                    spacing="0", align_items="start",
                                 ),
                                 columns="2",
-                                spacing="2",
+                                spacing="3",
                                 width="100%",
                             ),
                             rx.hstack(
@@ -172,21 +196,21 @@ def _tarjeta_form() -> rx.Component:
                                 class_name="pt-1",
                             ),
                             width="100%",
-                            spacing="3",
+                            spacing="4",
                         ),
                     ),
                     rx.button(
                         rx.cond(TarjetaState.tarjeta_id_editando, "Actualizar", "Crear Tarjeta"),
                         on_click=TarjetaState.save,
-                        class_name="w-full py-3.5 rounded-xl bg-[#2094f3] text-white font-bold shadow-lg shadow-[#2094f3]/20 mt-2 text-sm",
+                        class_name="w-full py-4 rounded-xl bg-[#2094f3] text-white font-bold shadow-lg shadow-[#2094f3]/25 mt-4 transition-all active:scale-95",
                     ),
-                    spacing="3",
+                    spacing="4",
                     width="100%",
                 ),
             ),
             width="100%",
             max_width="380px",
-            padding="5",
+            padding="6",
             class_name="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800",
         ),
         class_name="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm",
@@ -239,7 +263,7 @@ def tarjetas_page() -> rx.Component:
                         TarjetaState.success,
                         rx.callout(TarjetaState.success, icon="check", color_scheme="green", class_name="w-full"),
                     ),
-                    # Info Banner (Simplificado)
+                    # Info Banner
                     rx.box(
                         rx.hstack(
                             rx.hstack(
