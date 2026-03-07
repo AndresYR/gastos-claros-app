@@ -15,6 +15,11 @@ class AuthState(rx.State):
     user_email: str = ""
     error: str = ""
 
+    mostrando_confirmacion_logout: bool = False
+
+    def toggle_confirmacion_logout(self):
+        self.mostrando_confirmacion_logout = not self.mostrando_confirmacion_logout
+
     @rx.var
     def is_authenticated(self) -> bool:
         return bool(self.access_token)

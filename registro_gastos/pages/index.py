@@ -1,10 +1,13 @@
-# ruff: noqa: F401
 import reflex as rx
+
 from registro_gastos.state.auth_state import AuthState
 from registro_gastos.state.gasto_state import GastoState
 from registro_gastos.state.reporte_mensual_state import ReporteMensualState
 
-def _navbar_item(icon: str, label: str, href: str, active: bool = False) -> rx.Component:
+
+def _navbar_item(
+    icon: str, label: str, href: str, active: bool = False
+) -> rx.Component:
     return rx.link(
         rx.vstack(
             rx.box(
@@ -20,7 +23,10 @@ def _navbar_item(icon: str, label: str, href: str, active: bool = False) -> rx.C
         class_name="flex flex-col items-center justify-center",
     )
 
-def _stat_card(icon: str, label: str, value: rx.Component | str, color_class: str) -> rx.Component:
+
+def _stat_card(
+    icon: str, label: str, value: rx.Component | str, color_class: str
+) -> rx.Component:
     return rx.box(
         rx.vstack(
             rx.hstack(
@@ -37,13 +43,14 @@ def _stat_card(icon: str, label: str, value: rx.Component | str, color_class: st
             ),
             rx.box(
                 value if isinstance(value, rx.Component) else rx.text(value),
-                class_name="text-sm font-bold truncate"
+                class_name="text-sm font-bold truncate",
             ),
             spacing="1",
             align_items="start",
         ),
         class_name="flex flex-col gap-1 rounded-xl bg-white dark:bg-slate-900 p-3 shadow-sm border border-slate-100 dark:border-slate-800",
     )
+
 
 def _recent_gasto_item(gasto: any) -> rx.Component:
     return rx.box(
@@ -93,6 +100,54 @@ def _recent_gasto_item(gasto: any) -> rx.Component:
         class_name="bg-white dark:bg-slate-900 rounded-xl p-3 shadow-sm border border-slate-100 dark:border-slate-800 w-full",
     )
 
+
+def _logout_confirmation_modal() -> rx.Component:
+    return rx.box(
+        rx.vstack(
+            rx.vstack(
+                rx.box(
+                    rx.box(
+                        "logout",
+                        class_name="material-symbols-outlined text-red-500 text-4xl",
+                    ),
+                    class_name="size-16 rounded-full bg-red-50 dark:bg-red-950/30 flex items-center justify-center mb-4",
+                ),
+                rx.heading(
+                    "¿Cerrar Sesión?",
+                    class_name="text-xl font-bold text-slate-900 dark:text-white",
+                ),
+                rx.text(
+                    "¿Estás seguro que quieres salir de tu cuenta?",
+                    class_name="text-sm text-slate-500 dark:text-slate-400 text-center",
+                ),
+                align_items="center",
+                spacing="2",
+            ),
+            rx.hstack(
+                rx.button(
+                    "Cancelar",
+                    on_click=AuthState.toggle_confirmacion_logout,
+                    variant="ghost",
+                    class_name="flex-1 py-3 text-slate-600 dark:text-slate-400 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl",
+                ),
+                rx.button(
+                    "Sí, salir",
+                    on_click=AuthState.logout,
+                    class_name="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all",
+                ),
+                width="100%",
+                spacing="3",
+                padding_top="6",
+            ),
+            width="100%",
+            max_width="340px",
+            padding="6",
+            class_name="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800",
+        ),
+        class_name="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm",
+    )
+
+
 def index_page() -> rx.Component:
     return rx.box(
         rx.box(
@@ -134,7 +189,7 @@ def index_page() -> rx.Component:
                                 "logout",
                                 class_name="material-symbols-outlined text-red-500",
                             ),
-                            on_click=AuthState.logout,
+                            on_click=AuthState.toggle_confirmacion_logout,
                             class_name="size-10 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700",
                         ),
                         spacing="2",
@@ -331,6 +386,10 @@ def index_page() -> rx.Component:
                 ),
                 on_click=rx.redirect("/gastos"),
                 class_name="fixed bottom-24 right-6 z-30 px-6 py-4 rounded-full bg-[#2094f3] shadow-2xl shadow-[#2094f3]/40 text-white active:scale-95 transition-transform",
+            ),
+            # Confirmation Modal
+            rx.cond(
+                AuthState.mostrando_confirmacion_logout, _logout_confirmation_modal()
             ),
             # Bottom Navigation
             rx.box(
