@@ -3,22 +3,7 @@ from registro_gastos.models.gasto import Gasto
 from registro_gastos.models.tarjeta import Tarjeta
 from registro_gastos.models.categoria import Categoria
 from registro_gastos.state.gasto_state import GastoState
-
-def _navbar_item(icon: str, label: str, href: str, active: bool = False) -> rx.Component:
-    return rx.link(
-        rx.vstack(
-            rx.box(
-                icon,
-                class_name=f"material-symbols-outlined {'fill-1' if active else ''} text-[24px]",
-            ),
-            rx.text(label, class_name="text-[10px] font-medium"),
-            spacing="1",
-            align_items="center",
-            class_name=f"py-1 {'text-[#2094f3]' if active else 'text-slate-500 dark:text-slate-400'}",
-        ),
-        href=href,
-        class_name="flex flex-col items-center justify-center",
-    )
+from registro_gastos.components.layout import base_layout
 
 def _gasto_item(g: Gasto) -> rx.Component:
     return rx.box(
@@ -245,87 +230,69 @@ def _gasto_form() -> rx.Component:
     )
 
 def gastos_page() -> rx.Component:
-    return rx.box(
+    return base_layout(
+        # Header
         rx.box(
-            # Header
-            rx.box(
-                rx.vstack(
+            rx.vstack(
+                rx.hstack(
                     rx.hstack(
-                        rx.hstack(
-                            rx.box("account_balance_wallet", class_name="material-symbols-outlined text-[#2094f3] text-3xl"),
-                            rx.heading("Gastos Claros", class_name="text-xl font-bold tracking-tight"),
-                            spacing="2", align_items="center",
-                        ),
-                        rx.button(rx.box("search", class_name="material-symbols-outlined"), variant="ghost", size="2"),
-                        justify_content="space-between", width="100%",
+                        rx.box("account_balance_wallet", class_name="material-symbols-outlined text-[#2094f3] text-3xl"),
+                        rx.heading("Gastos Claros", class_name="text-xl font-bold tracking-tight"),
+                        spacing="2", align_items="center",
                     ),
-                    # Selector de Tarjeta (Filtro principal)
-                    rx.box(
-                        rx.select(
-                            GastoState.tarjetas_options,
-                            placeholder="Seleccionar tarjeta...",
-                            value=GastoState.tarjeta_id,
-                            on_change=GastoState.set_tarjeta_id,
-                            class_name="w-full mt-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold",
-                        ),
-                        width="100%",
-                    ),
-                    spacing="0", width="100%",
+                    rx.button(rx.box("search", class_name="material-symbols-outlined"), variant="ghost", size="2"),
+                    justify_content="space-between", width="100%",
                 ),
-                class_name="sticky top-0 z-10 bg-white dark:bg-slate-900 px-4 pt-6 pb-4 border-b border-slate-200 dark:border-slate-800",
-            ),
-            # Content
-            rx.box(
-                rx.vstack(
-                    rx.cond(
-                        GastoState.error,
-                        rx.callout(GastoState.error, icon="triangle_alert", color_scheme="red", class_name="w-full mx-4"),
+                # Selector de Tarjeta (Filtro principal)
+                rx.box(
+                    rx.select(
+                        GastoState.tarjetas_options,
+                        placeholder="Seleccionar tarjeta...",
+                        value=GastoState.tarjeta_id,
+                        on_change=GastoState.set_tarjeta_id,
+                        class_name="w-full mt-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold",
                     ),
-                    rx.cond(
-                        GastoState.success,
-                        rx.callout(GastoState.success, icon="check", color_scheme="green", class_name="w-full mx-4"),
-                    ),
-                    rx.cond(
-                        GastoState.gastos,
-                        rx.vstack(
-                            rx.foreach(GastoState.gastos, _gasto_item),
-                            spacing="3", width="100%", padding="4",
-                        ),
-                        rx.vstack(
-                            rx.box("receipt_long", class_name="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-800 mb-2"),
-                            rx.text("No hay gastos registrados para esta tarjeta", class_name="text-slate-400 text-sm"),
-                            width="100%", align_items="center", padding_y="12",
-                        )
-                    ),
-                    spacing="0", width="100%",
+                    width="100%",
                 ),
-                class_name="flex-1 overflow-y-auto pb-32 bg-[#f5f7f8] dark:bg-[#101a22]",
+                spacing="0", width="100%",
             ),
-            # FAB
-            rx.button(
-                rx.box("add", class_name="material-symbols-outlined text-3xl"),
-                on_click=lambda: [GastoState.start_create(), GastoState.set_mostrar_formulario(True)],
-                class_name="fixed bottom-24 right-6 size-14 rounded-full bg-[#2094f3] shadow-lg shadow-[#2094f3]/40 text-white active:scale-95 transition-transform flex items-center justify-center z-20",
-            ),
-            # Modal
-            rx.cond(GastoState.mostrar_formulario, _gasto_form()),
-            # Bottom Nav
-            rx.box(
-                rx.grid(
-                    _navbar_item("dashboard", "Dashboard", "/"),
-                    _navbar_item("receipt_long", "Gastos", "/gastos", active=True),
-                    _navbar_item("credit_card", "Tarjetas", "/tarjetas"),
-                    _navbar_item("category", "Categorías", "/categorias"),
-                    _navbar_item("query_stats", "Reportes", "/reporte-mensual"),
-                    _navbar_item("group", "Compartido", "/"),
-                    columns="6",
-                    align_items="center",
-                    class_name="max-w-[430px] mx-auto",
-                ),
-                class_name="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-2 pb-6 pt-2",
-            ),
-            class_name="relative flex h-screen w-full flex-col overflow-hidden max-w-[430px] mx-auto border-x border-slate-200 dark:border-slate-800 shadow-xl bg-white dark:bg-slate-900",
+            class_name="sticky top-0 z-10 bg-white dark:bg-slate-900 px-4 pt-6 pb-4 border-b border-slate-200 dark:border-slate-800",
         ),
-        class_name="bg-[#f5f7f8] dark:bg-[#101a22] font-display text-slate-900 dark:text-slate-100 antialiased overflow-x-hidden min-h-screen flex justify-center",
+        # Content
+        rx.box(
+            rx.vstack(
+                rx.cond(
+                    GastoState.error,
+                    rx.callout(GastoState.error, icon="triangle_alert", color_scheme="red", class_name="w-full mx-4"),
+                ),
+                rx.cond(
+                    GastoState.success,
+                    rx.callout(GastoState.success, icon="check", color_scheme="green", class_name="w-full mx-4"),
+                ),
+                rx.cond(
+                    GastoState.gastos,
+                    rx.vstack(
+                        rx.foreach(GastoState.gastos, _gasto_item),
+                        spacing="3", width="100%", padding="4",
+                    ),
+                    rx.vstack(
+                        rx.box("receipt_long", class_name="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-800 mb-2"),
+                        rx.text("No hay gastos registrados para esta tarjeta", class_name="text-slate-400 text-sm"),
+                        width="100%", align_items="center", padding_y="12",
+                    )
+                ),
+                spacing="0", width="100%",
+            ),
+            class_name="flex-1 overflow-y-auto pb-32 bg-[#f5f7f8] dark:bg-[#101a22]",
+        ),
+        # FAB
+        rx.button(
+            rx.box("add", class_name="material-symbols-outlined text-3xl"),
+            on_click=lambda: [GastoState.start_create(), GastoState.set_mostrar_formulario(True)],
+            class_name="fixed bottom-24 right-6 size-14 rounded-full bg-[#2094f3] shadow-lg shadow-[#2094f3]/40 text-white active:scale-95 transition-transform flex items-center justify-center z-20",
+        ),
+        # Modal
+        rx.cond(GastoState.mostrar_formulario, _gasto_form()),
+        active_page="gastos",
         on_mount=[GastoState.load_tarjetas, GastoState.load_categorias, GastoState.load_gastos],
     )
