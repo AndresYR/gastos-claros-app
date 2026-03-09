@@ -1,5 +1,6 @@
 import reflex as rx
 from registro_gastos.state.auth_state import AuthState
+from registro_gastos.components.forms import form_input, form_button
 
 def registro_page() -> rx.Component:
     return rx.box(
@@ -44,56 +45,27 @@ def registro_page() -> rx.Component:
             # Registration Form
             rx.form(
                 rx.vstack(
-                    rx.vstack(
-                        rx.text("Nombre completo", class_name="text-slate-900 dark:text-slate-100 text-sm font-semibold ml-1"),
-                        rx.box(
-                            rx.box("person", class_name="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"),
-                            rx.el.input(
-                                name="nombre",
-                                placeholder="Tu nombre y apellido",
-                                required=True,
-                                class_name="w-full rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-[#2094f3]/50 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 h-14 pl-12 pr-4 placeholder:text-slate-400 text-base font-normal transition-all outline-none",
-                            ),
-                            class_name="relative w-full"
-                        ),
-                        spacing="2", align_items="start", width="100%",
+                    form_input(
+                        label="Nombre completo",
+                        name="nombre",
+                        icon="person",
+                        placeholder="Tu nombre y apellido",
                     ),
-                    rx.vstack(
-                        rx.text("Email", class_name="text-slate-900 dark:text-slate-100 text-sm font-semibold ml-1"),
-                        rx.box(
-                            rx.box("mail", class_name="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"),
-                            rx.el.input(
-                                name="email",
-                                placeholder="ejemplo@correo.com",
-                                type="email",
-                                required=True,
-                                class_name="w-full rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-[#2094f3]/50 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 h-14 pl-12 pr-4 placeholder:text-slate-400 text-base font-normal transition-all outline-none",
-                            ),
-                            class_name="relative w-full"
-                        ),
-                        spacing="2", align_items="start", width="100%",
+                    form_input(
+                        label="Email",
+                        name="email",
+                        icon="mail",
+                        placeholder="ejemplo@correo.com",
+                        type="email",
                     ),
-                    rx.vstack(
-                        rx.text("Contraseña", class_name="text-slate-900 dark:text-slate-100 text-sm font-semibold ml-1"),
-                        rx.box(
-                            rx.box("lock", class_name="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"),
-                            rx.el.input(
-                                name="password",
-                                placeholder="Crea una contraseña",
-                                type="password",
-                                required=True,
-                                class_name="w-full rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-[#2094f3]/50 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 h-14 pl-12 pr-12 placeholder:text-slate-400 text-base font-normal transition-all outline-none",
-                            ),
-                            rx.box("visibility", class_name="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer"),
-                            class_name="relative w-full"
-                        ),
-                        spacing="2", align_items="start", width="100%",
+                    form_input(
+                        label="Contraseña",
+                        name="password",
+                        icon="lock",
+                        placeholder="Crea una contraseña",
+                        type="password",
                     ),
-                    rx.button(
-                        "Crear Cuenta",
-                        type="submit",
-                        class_name="mt-4 flex h-14 w-full items-center justify-center rounded-xl bg-[#2094f3] text-white text-lg font-bold tracking-tight shadow-lg shadow-[#2094f3]/25 active:scale-[0.98] transition-transform",
-                    ),
+                    form_button("Crear Cuenta"),
                     spacing="5",
                     width="100%",
                 ),
