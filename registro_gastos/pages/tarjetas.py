@@ -2,22 +2,7 @@ import reflex as rx
 from registro_gastos.models.tarjeta import Tarjeta
 from registro_gastos.state.auth_state import AuthState
 from registro_gastos.state.tarjeta_state import TarjetaState
-
-def _navbar_item(icon: str, label: str, href: str, active: bool = False) -> rx.Component:
-    return rx.link(
-        rx.vstack(
-            rx.box(
-                icon,
-                class_name=f"material-symbols-outlined {'fill-1' if active else ''} text-[24px]",
-            ),
-            rx.text(label, class_name="text-[10px] font-medium"),
-            spacing="1",
-            align_items="center",
-            class_name=f"py-1 {'text-[#2094f3]' if active else 'text-slate-500 dark:text-slate-400'}",
-        ),
-        href=href,
-        class_name="flex flex-col items-center justify-center",
-    )
+from registro_gastos.components.layout import base_layout
 
 def _card_item(t: Tarjeta) -> rx.Component:
     is_credito = t.tipo == "credito"
@@ -217,154 +202,136 @@ def _tarjeta_form() -> rx.Component:
     )
 
 def tarjetas_page() -> rx.Component:
-    return rx.box(
+    return base_layout(
+        # Header
         rx.box(
-            # Header
-            rx.box(
-                rx.vstack(
+            rx.vstack(
+                rx.hstack(
+                    rx.hstack(
+                        rx.link(
+                            rx.box("arrow_back_ios", class_name="material-symbols-outlined text-slate-600 dark:text-slate-400"),
+                            href="/",
+                        ),
+                        rx.heading("Mis Tarjetas", class_name="text-xl font-bold tracking-tight"),
+                        spacing="3",
+                        align_items="center",
+                    ),
+                    rx.hstack(
+                        rx.button(
+                            rx.box("search", class_name="material-symbols-outlined"),
+                            variant="ghost", size="2",
+                        ),
+                        rx.button(
+                            rx.box("more_vert", class_name="material-symbols-outlined"),
+                            variant="ghost", size="2",
+                        ),
+                        spacing="1",
+                    ),
+                    justify_content="space-between",
+                    align_items="center",
+                    width="100%",
+                ),
+                spacing="0",
+                width="100%",
+            ),
+            class_name="sticky top-0 z-10 bg-[#f5f7f8]/80 dark:bg-[#101a22]/80 backdrop-blur-md px-4 py-4 border-b border-slate-200 dark:border-slate-800",
+        ),
+        # Main Content
+        rx.box(
+            rx.vstack(
+                rx.cond(
+                    TarjetaState.error,
+                    rx.callout(TarjetaState.error, icon="triangle_alert", color_scheme="red", class_name="w-full"),
+                ),
+                rx.cond(
+                    TarjetaState.success,
+                    rx.callout(TarjetaState.success, icon="check", color_scheme="green", class_name="w-full"),
+                ),
+                # Info Banner
+                rx.box(
                     rx.hstack(
                         rx.hstack(
-                            rx.link(
-                                rx.box("arrow_back_ios", class_name="material-symbols-outlined text-slate-600 dark:text-slate-400"),
-                                href="/",
+                            rx.box(
+                                rx.box("group", class_name="material-symbols-outlined"),
+                                class_name="bg-[#2094f3] text-white p-2 rounded-lg",
                             ),
-                            rx.heading("Mis Tarjetas", class_name="text-xl font-bold tracking-tight"),
+                            rx.vstack(
+                                rx.text("Gestión Familiar", class_name="font-bold text-sm"),
+                                rx.text("Tus extensiones aparecen aquí automáticamente", class_name="text-xs text-slate-600 dark:text-slate-400"),
+                                spacing="0", align_items="start",
+                            ),
                             spacing="3",
-                            align_items="center",
                         ),
-                        rx.hstack(
-                            rx.button(
-                                rx.box("search", class_name="material-symbols-outlined"),
-                                variant="ghost", size="2",
-                            ),
-                            rx.button(
-                                rx.box("more_vert", class_name="material-symbols-outlined"),
-                                variant="ghost", size="2",
-                            ),
-                            spacing="1",
-                        ),
+                        rx.box("chevron_right", class_name="material-symbols-outlined text-slate-400"),
                         justify_content="space-between",
                         align_items="center",
                         width="100%",
                     ),
-                    spacing="0",
-                    width="100%",
+                    class_name="mb-4 p-4 bg-[#2094f3]/10 rounded-xl border border-[#2094f3]/20 w-full",
                 ),
-                class_name="sticky top-0 z-10 bg-[#f5f7f8]/80 dark:bg-[#101a22]/80 backdrop-blur-md px-4 py-4 border-b border-slate-200 dark:border-slate-800",
-            ),
-            # Main Content
-            rx.box(
-                rx.vstack(
-                    rx.cond(
-                        TarjetaState.error,
-                        rx.callout(TarjetaState.error, icon="triangle_alert", color_scheme="red", class_name="w-full"),
-                    ),
-                    rx.cond(
-                        TarjetaState.success,
-                        rx.callout(TarjetaState.success, icon="check", color_scheme="green", class_name="w-full"),
-                    ),
-                    # Info Banner
-                    rx.box(
-                        rx.hstack(
-                            rx.hstack(
-                                rx.box(
-                                    rx.box("group", class_name="material-symbols-outlined"),
-                                    class_name="bg-[#2094f3] text-white p-2 rounded-lg",
-                                ),
-                                rx.vstack(
-                                    rx.text("Gestión Familiar", class_name="font-bold text-sm"),
-                                    rx.text("Tus extensiones aparecen aquí automáticamente", class_name="text-xs text-slate-600 dark:text-slate-400"),
-                                    spacing="0", align_items="start",
-                                ),
-                                spacing="3",
-                            ),
-                            rx.box("chevron_right", class_name="material-symbols-outlined text-slate-400"),
-                            justify_content="space-between",
-                            align_items="center",
-                            width="100%",
-                        ),
-                        class_name="mb-4 p-4 bg-[#2094f3]/10 rounded-xl border border-[#2094f3]/20 w-full",
-                    ),
-                    # Cards List
-                    rx.cond(
-                        TarjetaState.tarjetas,
-                        rx.grid(
-                            rx.foreach(TarjetaState.tarjetas, _card_item),
-                            columns="1",
-                            spacing="4",
-                            width="100%",
-                        ),
-                        rx.vstack(
-                            rx.box("credit_card", class_name="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-800 mb-2"),
-                            rx.text("No tienes tarjetas registradas", class_name="text-slate-400 text-sm"),
-                            width="100%", align_items="center", padding_y="12",
-                        )
-                    ),
-                    # Configuration Section
-                    rx.vstack(
-                        rx.heading("Configuración", class_name="text-lg font-bold mt-8 mb-4"),
-                        rx.vstack(
-                            rx.hstack(
-                                rx.hstack(
-                                    rx.box("notifications", class_name="material-symbols-outlined text-slate-500"),
-                                    rx.text("Recordatorios de vencimiento", class_name="text-sm font-medium"),
-                                    spacing="3",
-                                ),
-                                rx.box("chevron_right", class_name="material-symbols-outlined text-slate-400 text-sm"),
-                                justify_content="space-between", width="100%", align_items="center",
-                                class_name="p-4 bg-white dark:bg-slate-900 rounded-lg shadow-sm w-full"
-                            ),
-                            rx.hstack(
-                                rx.hstack(
-                                    rx.box("category", class_name="material-symbols-outlined text-slate-500"),
-                                    rx.text("Categorías personalizadas", class_name="text-sm font-medium"),
-                                    spacing="3",
-                                ),
-                                rx.box("chevron_right", class_name="material-symbols-outlined text-slate-400 text-sm"),
-                                justify_content="space-between", width="100%", align_items="center",
-                                class_name="p-4 bg-white dark:bg-slate-900 rounded-lg shadow-sm w-full"
-                            ),
-                            spacing="1",
-                            width="100%",
-                        ),
-                        align_items="start",
+                # Cards List
+                rx.cond(
+                    TarjetaState.tarjetas,
+                    rx.grid(
+                        rx.foreach(TarjetaState.tarjetas, _card_item),
+                        columns="1",
+                        spacing="4",
                         width="100%",
                     ),
-                    spacing="4",
+                    rx.vstack(
+                        rx.box("credit_card", class_name="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-800 mb-2"),
+                        rx.text("No tienes tarjetas registradas", class_name="text-slate-400 text-sm"),
+                        width="100%", align_items="center", padding_y="12",
+                    )
+                ),
+                # Configuration Section
+                rx.vstack(
+                    rx.heading("Configuración", class_name="text-lg font-bold mt-8 mb-4"),
+                    rx.vstack(
+                        rx.hstack(
+                            rx.hstack(
+                                rx.box("notifications", class_name="material-symbols-outlined text-slate-500"),
+                                rx.text("Recordatorios de vencimiento", class_name="text-sm font-medium"),
+                                spacing="3",
+                            ),
+                            rx.box("chevron_right", class_name="material-symbols-outlined text-slate-400 text-sm"),
+                            justify_content="space-between", width="100%", align_items="center",
+                            class_name="p-4 bg-white dark:bg-slate-900 rounded-lg shadow-sm w-full"
+                        ),
+                        rx.hstack(
+                            rx.hstack(
+                                rx.box("category", class_name="material-symbols-outlined text-slate-500"),
+                                rx.text("Categorías personalizadas", class_name="text-sm font-medium"),
+                                spacing="3",
+                            ),
+                            rx.box("chevron_right", class_name="material-symbols-outlined text-slate-400 text-sm"),
+                            justify_content="space-between", width="100%", align_items="center",
+                            class_name="p-4 bg-white dark:bg-slate-900 rounded-lg shadow-sm w-full"
+                        ),
+                        spacing="1",
+                        width="100%",
+                    ),
+                    align_items="start",
                     width="100%",
-                    padding_y="4",
-                    padding_x="4",
                 ),
+                spacing="4",
                 width="100%",
+                padding_y="4",
+                padding_x="4",
             ),
-            # Formulario Modal
-            rx.cond(
-                TarjetaState.mostrar_formulario,
-                _tarjeta_form(),
-            ),
-            # Floating Action Button
-            rx.button(
-                rx.box("add", class_name="material-symbols-outlined text-3xl"),
-                on_click=lambda: [TarjetaState.start_create(), TarjetaState.set_mostrar_formulario(True)],
-                class_name="fixed bottom-24 right-6 size-14 rounded-full bg-[#2094f3] shadow-lg shadow-[#2094f3]/40 text-white active:scale-95 transition-transform flex items-center justify-center z-20",
-            ),
-            # Bottom Navigation
-            rx.box(
-                rx.grid(
-                    _navbar_item("dashboard", "Dashboard", "/"),
-                    _navbar_item("receipt_long", "Gastos", "/gastos"),
-                    _navbar_item("credit_card", "Tarjetas", "/tarjetas", active=True),
-                    _navbar_item("category", "Categorías", "/categorias"),
-                    _navbar_item("query_stats", "Reportes", "/reporte-mensual"),
-                    _navbar_item("group", "Compartido", "/"),
-                    columns="6",
-                    align_items="center",
-                    class_name="max-w-[430px] mx-auto",
-                ),
-                class_name="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-2 pb-6 pt-2",
-            ),
-            class_name="relative mx-auto max-w-[430px] min-h-screen bg-[#f5f7f8] dark:bg-[#101a22] flex flex-col pb-32 w-full",
+            width="100%",
         ),
-        class_name="bg-[#f5f7f8] dark:bg-[#101a22] font-display text-slate-900 dark:text-slate-100 antialiased overflow-x-hidden min-h-screen flex justify-center",
+        # Formulario Modal
+        rx.cond(
+            TarjetaState.mostrar_formulario,
+            _tarjeta_form(),
+        ),
+        # Floating Action Button
+        rx.button(
+            rx.box("add", class_name="material-symbols-outlined text-3xl"),
+            on_click=lambda: [TarjetaState.start_create(), TarjetaState.set_mostrar_formulario(True)],
+            class_name="fixed bottom-24 right-6 size-14 rounded-full bg-[#2094f3] shadow-lg shadow-[#2094f3]/40 text-white active:scale-95 transition-transform flex items-center justify-center z-20",
+        ),
+        active_page="tarjetas",
         on_mount=TarjetaState.load_tarjetas,
     )
