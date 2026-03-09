@@ -1,9 +1,10 @@
 import reflex as rx
 from registro_gastos.state.reporte_mensual_state import ReporteMensualState
 from registro_gastos.components.layout import base_layout
+from registro_gastos.components.cards import card_container, stat_card
 
 def _report_card(title: str, value: rx.Component | str, icon: str, color_class: str) -> rx.Component:
-    return rx.box(
+    return card_container(
         rx.hstack(
             rx.box(
                 rx.box(icon, class_name=f"material-symbols-outlined {color_class}"),
@@ -19,7 +20,7 @@ def _report_card(title: str, value: rx.Component | str, icon: str, color_class: 
             ),
             spacing="3", align_items="center",
         ),
-        class_name="p-4 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 w-full",
+        class_name="p-4"
     )
 
 def reporte_mensual_page() -> rx.Component:
@@ -65,7 +66,7 @@ def reporte_mensual_page() -> rx.Component:
                 # Desglose por Forma de Pago
                 rx.vstack(
                     rx.text("POR FORMA DE PAGO", class_name="text-slate-400 text-[10px] font-bold tracking-widest px-4 mt-6"),
-                    rx.box(
+                    card_container(
                         rx.vstack(
                             rx.foreach(
                                 ReporteMensualState.por_forma_pago,
@@ -78,14 +79,14 @@ def reporte_mensual_page() -> rx.Component:
                             ),
                             spacing="0", width="100%",
                         ),
-                        class_name="mx-4 p-4 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800",
+                        class_name="mx-4 p-4"
                     ),
                     align_items="start", width="100%",
                 ),
                 # Desglose por Categoría
                 rx.vstack(
                     rx.text("POR CATEGORÍA", class_name="text-slate-400 text-[10px] font-bold tracking-widest px-4 mt-6"),
-                    rx.box(
+                    card_container(
                         rx.vstack(
                             rx.foreach(
                                 ReporteMensualState.por_categoria,
@@ -98,7 +99,7 @@ def reporte_mensual_page() -> rx.Component:
                             ),
                             spacing="0", width="100%",
                         ),
-                        class_name="mx-4 p-4 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800",
+                        class_name="mx-4 p-4"
                     ),
                     align_items="start", width="100%",
                 ),

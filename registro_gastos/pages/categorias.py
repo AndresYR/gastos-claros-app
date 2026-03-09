@@ -2,9 +2,10 @@ import reflex as rx
 from registro_gastos.models.categoria import Categoria
 from registro_gastos.state.categoria_state import CategoriaState
 from registro_gastos.components.layout import base_layout
+from registro_gastos.components.cards import card_container
 
 def _categoria_card(c: Categoria) -> rx.Component:
-    return rx.box(
+    return card_container(
         rx.hstack(
             rx.box(
                 c.icono,
@@ -42,7 +43,7 @@ def _categoria_card(c: Categoria) -> rx.Component:
             align_items="center",
             width="100%",
         ),
-        class_name="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm",
+        class_name="p-3"
     )
 
 def _categoria_form() -> rx.Component:

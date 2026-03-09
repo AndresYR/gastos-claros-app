@@ -3,6 +3,7 @@ from registro_gastos.models.tarjeta import Tarjeta
 from registro_gastos.state.auth_state import AuthState
 from registro_gastos.state.tarjeta_state import TarjetaState
 from registro_gastos.components.layout import base_layout
+from registro_gastos.components.cards import card_container
 
 def _card_item(t: Tarjeta) -> rx.Component:
     is_credito = t.tipo == "credito"
@@ -12,7 +13,7 @@ def _card_item(t: Tarjeta) -> rx.Component:
     badge_bg = rx.cond(is_credito, "bg-[#2094f3]/10", "bg-green-100 dark:bg-green-900/30")
     badge_text_color = rx.cond(is_credito, "text-[#2094f3]", "text-green-600 dark:text-green-400")
 
-    return rx.box(
+    return card_container(
         rx.box(
             rx.vstack(
                 rx.hstack(
@@ -77,7 +78,7 @@ def _card_item(t: Tarjeta) -> rx.Component:
             ),
             class_name="p-4",
         ),
-        class_name=f"bg-white dark:bg-slate-900 rounded-xl overflow-hidden shadow-sm border-l-4 {border_color} w-full",
+        class_name=f"border-l-4 {border_color}"
     )
 
 def _tarjeta_form() -> rx.Component:

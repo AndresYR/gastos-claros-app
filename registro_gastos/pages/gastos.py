@@ -4,9 +4,10 @@ from registro_gastos.models.tarjeta import Tarjeta
 from registro_gastos.models.categoria import Categoria
 from registro_gastos.state.gasto_state import GastoState
 from registro_gastos.components.layout import base_layout
+from registro_gastos.components.cards import card_container
 
 def _gasto_item(g: Gasto) -> rx.Component:
-    return rx.box(
+    return card_container(
         rx.hstack(
             rx.box(
                 rx.box("receipt_long", class_name="material-symbols-outlined"),
@@ -48,7 +49,7 @@ def _gasto_item(g: Gasto) -> rx.Component:
             align_items="center",
             width="100%",
         ),
-        class_name="bg-white dark:bg-slate-900 rounded-xl p-3 shadow-sm border border-slate-100 dark:border-slate-800",
+        class_name="p-3"
     )
 
 def _mini_card(t: Tarjeta) -> rx.Component:

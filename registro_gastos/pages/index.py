@@ -4,34 +4,10 @@ from registro_gastos.state.auth_state import AuthState
 from registro_gastos.state.gasto_state import GastoState
 from registro_gastos.state.reporte_mensual_state import ReporteMensualState
 from registro_gastos.components.layout import base_layout
-
-def _stat_card(icon: str, label: str, value: rx.Component | str, color_class: str) -> rx.Component:
-    return rx.box(
-        rx.vstack(
-            rx.hstack(
-                rx.box(
-                    icon,
-                    class_name=f"material-symbols-outlined text-[16px] {color_class}",
-                ),
-                rx.text(
-                    label,
-                    class_name=f"text-[9px] font-bold uppercase tracking-tight {color_class}",
-                ),
-                spacing="1",
-                align_items="center",
-            ),
-            rx.box(
-                value if isinstance(value, rx.Component) else rx.text(value),
-                class_name="text-sm font-bold truncate"
-            ),
-            spacing="1",
-            align_items="start",
-        ),
-        class_name="flex flex-col gap-1 rounded-xl bg-white dark:bg-slate-900 p-3 shadow-sm border border-slate-100 dark:border-slate-800",
-    )
+from registro_gastos.components.cards import card_container, stat_card
 
 def _recent_gasto_item(gasto: any) -> rx.Component:
-    return rx.box(
+    return card_container(
         rx.hstack(
             rx.box(
                 "🛒",  # Placeholder
@@ -75,7 +51,7 @@ def _recent_gasto_item(gasto: any) -> rx.Component:
             align_items="center",
             width="100%",
         ),
-        class_name="bg-white dark:bg-slate-900 rounded-xl p-3 shadow-sm border border-slate-100 dark:border-slate-800 w-full",
+        class_name="p-3"
     )
 
 def index_page() -> rx.Component:
@@ -166,8 +142,8 @@ def index_page() -> rx.Component:
                 ),
                 # Stats Grid
                 rx.grid(
-                    _stat_card("credit_card", "Cuotas", "$0.00", "text-orange-500"),
-                    _stat_card(
+                    stat_card("credit_card", "Cuotas", "$0.00", "text-orange-500"),
+                    stat_card(
                         "payments",
                         "Efectivo",
                         rx.foreach(
@@ -180,7 +156,7 @@ def index_page() -> rx.Component:
                         ),
                         "text-emerald-500",
                     ),
-                    _stat_card(
+                    stat_card(
                         "account_balance_wallet",
                         "Crédito",
                         rx.foreach(
@@ -198,7 +174,7 @@ def index_page() -> rx.Component:
                     width="100%",
                 ),
                 # Gastos por Categoría
-                rx.box(
+                card_container(
                     rx.vstack(
                         rx.heading(
                             "Gastos por Categoría",
@@ -264,7 +240,7 @@ def index_page() -> rx.Component:
                         ),
                         align_items="start",
                     ),
-                    class_name="bg-white dark:bg-slate-900 rounded-xl p-5 shadow-sm border border-slate-100 dark:border-slate-800 w-full",
+                    class_name="p-5"
                 ),
                 # Gastos Recientes
                 rx.box(
