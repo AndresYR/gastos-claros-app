@@ -1,9 +1,10 @@
 import reflex as rx
 from registro_gastos.state.auth_state import AuthState
+from registro_gastos.components.modals import modal_overlay
 
 def logout_confirmation_modal() -> rx.Component:
-    """Modal de confirmación para cerrar sesión."""
-    return rx.box(
+    """Modal de confirmación para cerrar sesión usando modal_overlay."""
+    return modal_overlay(
         rx.vstack(
             rx.box(
                 rx.box("logout", class_name="material-symbols-outlined text-red-500 text-4xl"),
@@ -37,9 +38,6 @@ def logout_confirmation_modal() -> rx.Component:
             ),
             align_items="center",
             width="100%",
-            max_width="320px",
-            padding="8",
-            class_name="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800",
         ),
-        class_name="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm",
+        on_close=AuthState.toggle_confirmacion_logout
     )

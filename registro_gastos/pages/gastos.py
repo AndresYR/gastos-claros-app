@@ -5,6 +5,8 @@ from registro_gastos.models.categoria import Categoria
 from registro_gastos.state.gasto_state import GastoState
 from registro_gastos.components.layout import base_layout
 from registro_gastos.components.cards import card_container
+from registro_gastos.components.modals import modal_overlay, modal_header
+from registro_gastos.components.feedback import status_message, empty_state
 
 def _gasto_item(g: Gasto) -> rx.Component:
     return card_container(
@@ -92,23 +94,11 @@ def _mini_card(t: Tarjeta) -> rx.Component:
     )
 
 def _gasto_form() -> rx.Component:
-    return rx.box(
+    return modal_overlay(
         rx.vstack(
-            rx.hstack(
-                rx.heading(
-                    rx.cond(GastoState.gasto_id_editando, "Editar Gasto", "Nuevo Gasto"),
-                    class_name="text-lg font-bold"
-                ),
-                rx.spacer(),
-                rx.button(
-                    rx.box("close", class_name="material-symbols-outlined text-slate-400"),
-                    on_click=GastoState.toggle_formulario,
-                    variant="ghost",
-                    size="1",
-                ),
-                width="100%",
-                align_items="center",
-                margin_bottom="2",
+            modal_header(
+                rx.cond(GastoState.gasto_id_editando, "Editar Gasto", "Nuevo Gasto"),
+                on_close=GastoState.toggle_formulario
             ),
             rx.form(
                 rx.vstack(
@@ -223,11 +213,9 @@ def _gasto_form() -> rx.Component:
                 ),
             ),
             width="100%",
-            max_width="380px",
-            padding="6",
-            class_name="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800",
+            spacing="0",
         ),
-        class_name="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm",
+        on_close=GastoState.toggle_formulario
     )
 
 def gastos_page() -> rx.Component:
@@ -262,13 +250,9 @@ def gastos_page() -> rx.Component:
         # Content
         rx.box(
             rx.vstack(
-                rx.cond(
-                    GastoState.error,
-                    rx.callout(GastoState.error, icon="triangle_alert", color_scheme="red", class_name="w-full mx-4"),
-                ),
-                rx.cond(
-                    GastoState.success,
-                    rx.callout(GastoState.success, icon="check", color_scheme="green", class_name="w-full mx-4"),
+                rx.box(
+                    status_message(GastoState.error, GastoState.success),
+                    padding_x="4", width="100%", padding_top="4"
                 ),
                 rx.cond(
                     GastoState.gastos,
@@ -276,11 +260,7 @@ def gastos_page() -> rx.Component:
                         rx.foreach(GastoState.gastos, _gasto_item),
                         spacing="3", width="100%", padding="4",
                     ),
-                    rx.vstack(
-                        rx.box("receipt_long", class_name="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-800 mb-2"),
-                        rx.text("No hay gastos registrados para esta tarjeta", class_name="text-slate-400 text-sm"),
-                        width="100%", align_items="center", padding_y="12",
-                    )
+                    empty_state("receipt_long", "No hay gastos registrados para esta tarjeta")
                 ),
                 spacing="0", width="100%",
             ),

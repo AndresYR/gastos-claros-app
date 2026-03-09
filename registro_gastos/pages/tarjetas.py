@@ -4,6 +4,8 @@ from registro_gastos.state.auth_state import AuthState
 from registro_gastos.state.tarjeta_state import TarjetaState
 from registro_gastos.components.layout import base_layout
 from registro_gastos.components.cards import card_container
+from registro_gastos.components.modals import modal_overlay, modal_header
+from registro_gastos.components.feedback import status_message, empty_state
 
 def _card_item(t: Tarjeta) -> rx.Component:
     is_credito = t.tipo == "credito"
@@ -82,23 +84,11 @@ def _card_item(t: Tarjeta) -> rx.Component:
     )
 
 def _tarjeta_form() -> rx.Component:
-    return rx.box(
+    return modal_overlay(
         rx.vstack(
-            rx.hstack(
-                rx.heading(
-                    rx.cond(TarjetaState.tarjeta_id_editando, "Editar Tarjeta", "Nueva Tarjeta"),
-                    class_name="text-lg font-bold"
-                ),
-                rx.spacer(),
-                rx.button(
-                    rx.box("close", class_name="material-symbols-outlined text-slate-400"),
-                    on_click=TarjetaState.toggle_formulario,
-                    variant="ghost",
-                    size="1",
-                ),
-                width="100%",
-                align_items="center",
-                margin_bottom="2",
+            modal_header(
+                rx.cond(TarjetaState.tarjeta_id_editando, "Editar Tarjeta", "Nueva Tarjeta"),
+                on_close=TarjetaState.toggle_formulario
             ),
             rx.form(
                 rx.vstack(
@@ -195,11 +185,9 @@ def _tarjeta_form() -> rx.Component:
                 ),
             ),
             width="100%",
-            max_width="380px",
-            padding="6",
-            class_name="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800",
+            spacing="0",
         ),
-        class_name="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm",
+        on_close=TarjetaState.toggle_formulario
     )
 
 def tarjetas_page() -> rx.Component:
@@ -240,13 +228,9 @@ def tarjetas_page() -> rx.Component:
         # Main Content
         rx.box(
             rx.vstack(
-                rx.cond(
-                    TarjetaState.error,
-                    rx.callout(TarjetaState.error, icon="triangle_alert", color_scheme="red", class_name="w-full"),
-                ),
-                rx.cond(
-                    TarjetaState.success,
-                    rx.callout(TarjetaState.success, icon="check", color_scheme="green", class_name="w-full"),
+                rx.box(
+                    status_message(TarjetaState.error, TarjetaState.success),
+                    width="100%", padding_x="4", padding_top="4"
                 ),
                 # Info Banner
                 rx.box(
@@ -279,11 +263,7 @@ def tarjetas_page() -> rx.Component:
                         spacing="4",
                         width="100%",
                     ),
-                    rx.vstack(
-                        rx.box("credit_card", class_name="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-800 mb-2"),
-                        rx.text("No tienes tarjetas registradas", class_name="text-slate-400 text-sm"),
-                        width="100%", align_items="center", padding_y="12",
-                    )
+                    empty_state("credit_card", "No tienes tarjetas registradas")
                 ),
                 # Configuration Section
                 rx.vstack(

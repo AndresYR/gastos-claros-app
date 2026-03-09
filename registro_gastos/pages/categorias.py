@@ -3,6 +3,8 @@ from registro_gastos.models.categoria import Categoria
 from registro_gastos.state.categoria_state import CategoriaState
 from registro_gastos.components.layout import base_layout
 from registro_gastos.components.cards import card_container
+from registro_gastos.components.modals import modal_overlay, modal_header
+from registro_gastos.components.feedback import status_message
 
 def _categoria_card(c: Categoria) -> rx.Component:
     return card_container(
@@ -47,23 +49,11 @@ def _categoria_card(c: Categoria) -> rx.Component:
     )
 
 def _categoria_form() -> rx.Component:
-    return rx.box(
+    return modal_overlay(
         rx.vstack(
-            rx.hstack(
-                rx.heading(
-                    rx.cond(CategoriaState.categoria_id_editando, "Editar Categoría", "Nueva Categoría"),
-                    class_name="text-lg font-bold"
-                ),
-                rx.spacer(),
-                rx.button(
-                    rx.box("close", class_name="material-symbols-outlined text-slate-400"),
-                    on_click=CategoriaState.toggle_formulario,
-                    variant="ghost",
-                    size="1",
-                ),
-                width="100%",
-                align_items="center",
-                margin_bottom="4",
+            modal_header(
+                rx.cond(CategoriaState.categoria_id_editando, "Editar Categoría", "Nueva Categoría"),
+                on_close=CategoriaState.toggle_formulario
             ),
             rx.vstack(
                 rx.vstack(
@@ -108,11 +98,9 @@ def _categoria_form() -> rx.Component:
                 spacing="0",
             ),
             width="100%",
-            max_width="380px",
-            padding="6",
-            class_name="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800",
+            spacing="0",
         ),
-        class_name="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm",
+        on_close=CategoriaState.toggle_formulario
     )
 
 def categorias_page() -> rx.Component:
@@ -142,13 +130,9 @@ def categorias_page() -> rx.Component:
         # Content
         rx.box(
             rx.vstack(
-                rx.cond(
-                    CategoriaState.error,
-                    rx.callout(CategoriaState.error, icon="triangle_alert", color_scheme="red", class_name="w-full mx-4"),
-                ),
-                rx.cond(
-                    CategoriaState.success,
-                    rx.callout(CategoriaState.success, icon="check", color_scheme="green", class_name="w-full mx-4"),
+                rx.box(
+                    status_message(CategoriaState.error, CategoriaState.success),
+                    padding_x="4", width="100%", padding_top="4"
                 ),
                 # Predefined
                 rx.box(
