@@ -183,13 +183,31 @@ def index_page() -> rx.Component:
                         rx.hstack(
                             # Donut Chart SVG
                             rx.box(
-                                rx.html(
-                                    """
-                                    <svg class="size-full -rotate-90 transform" viewBox="0 0 100 100">
-                                        <circle class="text-slate-100 dark:text-slate-800" cx="50" cy="50" fill="transparent" r="40" stroke="currentColor" stroke-width="12"></circle>
-                                        <circle class="text-[#2094f3]" cx="50" cy="50" fill="transparent" r="40" stroke="currentColor" stroke-dasharray="251.2" stroke-dashoffset="62.8" stroke-width="12"></circle>
-                                    </svg>
-                                    """
+                                rx.el.svg(
+                                    rx.el.circle(
+                                        cx="50",
+                                        cy="50",
+                                        r="40",
+                                        fill="transparent",
+                                        stroke_width="12",
+                                        class_name="text-slate-100 dark:text-slate-800",
+                                        stroke="currentColor",
+                                    ),
+                                    rx.foreach(
+                                        ReporteMensualState.categoria_segments,
+                                        lambda segment: rx.el.circle(
+                                            cx="50",
+                                            cy="50",
+                                            r="40",
+                                            fill="transparent",
+                                            stroke_width="12",
+                                            stroke=segment["color"],
+                                            stroke_dasharray=segment["stroke_dasharray"],
+                                            stroke_dashoffset=segment["stroke_dashoffset"],
+                                        )
+                                    ),
+                                    view_box="0 0 100 100",
+                                    class_name="size-full -rotate-90 transform",
                                 ),
                                 rx.vstack(
                                     rx.text(
@@ -214,7 +232,8 @@ def index_page() -> rx.Component:
                                     lambda cat: rx.hstack(
                                         rx.hstack(
                                             rx.box(
-                                                class_name="size-2 rounded-full bg-[#2094f3]"
+                                                background_color=cat[3],
+                                                class_name="size-2 rounded-full"
                                             ),
                                             rx.text(
                                                 cat[0],
@@ -225,7 +244,7 @@ def index_page() -> rx.Component:
                                         ),
                                         rx.spacer(),
                                         rx.text(
-                                            cat[1],
+                                            cat[2],
                                             class_name="text-xs text-slate-500",
                                         ),
                                         width="100%",

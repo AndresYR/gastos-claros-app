@@ -22,9 +22,9 @@ class ReporteMensualState(rx.State):
     cantidad_gastos: int = 0
 
     # Cambiamos a lista de tuplas para facilitar el acceso en el frontend (item[0], item[1])
-    por_categoria: list[list[str]] = Field(default_factory=list)
-    por_forma_pago: list[list[str]] = Field(default_factory=list)
-    por_tarjeta: list[list[str]] = Field(default_factory=list)
+    por_categoria: list[list[str]] = []
+    por_forma_pago: list[list[str]] = []
+    por_tarjeta: list[list[str]] = []
 
     error: str = ""
 
@@ -41,6 +41,35 @@ class ReporteMensualState(rx.State):
             return f"{meses[m]} {self.anio}"
         except:
             return ""
+
+    @rx.var
+    def categoria_segments(self) -> list[dict[str, Any]]:
+        segments = []
+        accumulated_percentage = 0
+        total_circumference = 251.2  # 2 * PI * 40 (radius)
+        
+        for item in self.por_categoria:
+            try:
+                # item[2] is "XX.X%"
+                percentage = float(item[2].replace("%", ""))
+                if percentage <= 0:
+                    continue
+                
+                segment_length = (percentage / 100) * total_circumference
+                dashoffset = -(accumulated_percentage / 100) * total_circumference
+                
+                segments.append({
+                    "stroke_dasharray": f"{segment_length} {total_circumference}",
+                    "stroke_dashoffset": str(dashoffset),
+                    "color": item[3],
+                    "nombre": item[0],
+                    "porcentaje": item[2]
+                })
+                accumulated_percentage += percentage
+            except (ValueError, IndexError):
+                continue
+            
+        return segments
 
     def _clear_error(self) -> None:
         self.error = ""
@@ -124,6 +153,7 @@ class ReporteMensualState(rx.State):
                 select(
                     Categoria.nombre,
                     Categoria.icono,
+                    Categoria.color,
                     func.sum(Gasto.monto).label("total"),
                 )
                 .join(Categoria, Categoria.id == Gasto.categoria_id)
@@ -132,13 +162,21 @@ class ReporteMensualState(rx.State):
                     & (Gasto.fecha >= start)
                     & (Gasto.fecha < end)
                 )
-                .group_by(Categoria.nombre, Categoria.icono)
+                .group_by(Categoria.nombre, Categoria.icono, Categoria.color)
                 .order_by(func.sum(Gasto.monto).desc())
             ).all()
-            self.por_categoria = [
-                [f"{icono} {nombre}", f"{float(total_cat):.2f}"]
-                for (nombre, icono, total_cat) in cat_rows
-            ]
+
+            total_mensual = float(stats[0])
+            self.por_categoria = []
+            for (nombre, icono, color, total_cat) in cat_rows:
+                total_cat_f = float(total_cat)
+                percentage = (total_cat_f / total_mensual * 100) if total_mensual > 0 else 0
+                self.por_categoria.append([
+                    f"{icono} {nombre}",
+                    f"{total_cat_f:.2f}",
+                    f"{percentage:.1f}%",
+                    color
+                ])
 
             # Por Forma de Pago
             fp_rows = session.exec(
