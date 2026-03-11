@@ -266,9 +266,6 @@ class GastoState(rx.State):
         self.tarjetas_options = [str(t.id) for t in self.tarjetas]
         self.tarjetas_form_options = self.tarjetas_options
 
-        if not self.tarjeta_id and self.tarjetas:
-            self.tarjeta_id = str(self.tarjetas[0].id)
-
         return None
 
     async def load_recientes(self) -> Any:
@@ -298,22 +295,23 @@ class GastoState(rx.State):
             return rx.redirect("/login")
 
         tarjeta_id_str = (self.tarjeta_id or "").strip()
-        if not tarjeta_id_str:
-            self.gastos = []
-            self.tarjeta_es_titular = False
-            return None
-
-        try:
-            tarjeta_id = int(tarjeta_id_str)
-        except ValueError:
-            self.error = "Tarjeta inválida"
-            self.tarjeta_es_titular = False
-            return None
-
-        query = self._query_gastos_con_permisos(user_id, tarjeta_id)
-
+        
         with rx.session() as session:
-            self.gastos = list(session.exec(query.order_by(Gasto.fecha.desc())).all())
+            if not tarjeta_id_str:
+                # Cargar todos los gastos realizados por el usuario
+                query = select(Gasto).where(Gasto.usuario_id == user_id)
+                self.tarjeta_es_titular = False
+            else:
+                try:
+                    tarjeta_id = int(tarjeta_id_str)
+                    query = self._query_gastos_con_permisos(user_id, tarjeta_id)
+                except ValueError:
+                    self.error = "Tarjeta inválida"
+                    self.tarjeta_es_titular = False
+                    self.gastos = []
+                    return None
+
+            self.gastos = list(session.exec(query.order_by(Gasto.fecha.desc(), Gasto.created_at.desc())).all())
 
             gasto_ids = [g.id for g in self.gastos]
             resumen: dict[str, str] = {}
@@ -333,7 +331,7 @@ class GastoState(rx.State):
                     total = len(items)
                     pagadas = sum(1 for c in items if c.pagada)
                     monto_cuota = (
-                        items[0].monto if items else (g.monto / g.cantidad_cuotas)
+                        items[0].monto if items else (float(g.monto) / int(g.cantidad_cuotas))
                     )
                     if total > 1:
                         resumen[str(g.id)] = f"{pagadas}/{total} | ${monto_cuota:.2f}"

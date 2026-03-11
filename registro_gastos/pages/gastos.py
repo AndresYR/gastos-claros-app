@@ -232,17 +232,6 @@ def gastos_page() -> rx.Component:
                     rx.button(rx.box("search", class_name="material-symbols-outlined"), variant="ghost", size="2"),
                     justify_content="space-between", width="100%",
                 ),
-                # Selector de Tarjeta (Filtro principal)
-                rx.box(
-                    rx.select(
-                        GastoState.tarjetas_options,
-                        placeholder="Seleccionar tarjeta...",
-                        value=GastoState.tarjeta_id,
-                        on_change=GastoState.set_tarjeta_id,
-                        class_name="w-full mt-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold",
-                    ),
-                    width="100%",
-                ),
                 spacing="0", width="100%",
             ),
             class_name="sticky top-0 z-10 bg-white dark:bg-slate-900 px-4 pt-6 pb-4 border-b border-slate-200 dark:border-slate-800",
@@ -260,7 +249,7 @@ def gastos_page() -> rx.Component:
                         rx.foreach(GastoState.gastos, _gasto_item),
                         spacing="3", width="100%", padding="4",
                     ),
-                    empty_state("receipt_long", "No hay gastos registrados para esta tarjeta")
+                    empty_state("receipt_long", "No hay gastos registrados")
                 ),
                 spacing="0", width="100%",
             ),
