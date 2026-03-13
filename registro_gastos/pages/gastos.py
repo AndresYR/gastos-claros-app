@@ -218,6 +218,37 @@ def _gasto_form() -> rx.Component:
         on_close=GastoState.toggle_formulario
     )
 
+def _filter_bar() -> rx.Component:
+    return rx.box(
+        rx.vstack(
+            rx.hstack(
+                rx.vstack(
+                    rx.text("Categoría", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
+                    rx.select(
+                        GastoState.categorias_filtro_options,
+                        value=GastoState.categoria_id_filtro,
+                        on_change=GastoState.set_categoria_id_filtro,
+                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3]",
+                    ),
+                    spacing="1", align_items="start", flex="1",
+                ),
+                rx.vstack(
+                    rx.text("Pago", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
+                    rx.select(
+                        {"todas": "Todos", "efectivo": "Efectivo", "debito": "Débito", "credito": "Crédito"},
+                        value=GastoState.forma_pago_filtro,
+                        on_change=GastoState.set_forma_pago_filtro,
+                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3]",
+                    ),
+                    spacing="1", align_items="start", width="110px",
+                ),
+                spacing="3", width="100%", align_items="end",
+            ),
+            width="100%",
+        ),
+        class_name="bg-slate-50 dark:bg-slate-900/50 px-4 py-3 border-b border-slate-200 dark:border-slate-800",
+    )
+
 def gastos_page() -> rx.Component:
     return base_layout(
         # Header
@@ -236,6 +267,7 @@ def gastos_page() -> rx.Component:
             ),
             class_name="sticky top-0 z-10 bg-white dark:bg-slate-900 px-4 pt-6 pb-4 border-b border-slate-200 dark:border-slate-800",
         ),
+        _filter_bar(),
         # Content
         rx.box(
             rx.vstack(

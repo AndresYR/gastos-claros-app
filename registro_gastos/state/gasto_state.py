@@ -22,6 +22,11 @@ class GastoState(rx.State):
     tarjetas_form_options: list[str] = []
     categorias: list[Categoria] = []
     categorias_options: list[str] = []
+    categorias_filtro_options: list[str] = ["0|Todas las categorías"]
+
+    # Filtros
+    categoria_id_filtro: str = "0|Todas las categorías"
+    forma_pago_filtro: str = "todas"  # todas, efectivo, debito, credito
 
     tarjeta_id: str = ""  # filtro / selección actual
     tarjeta_es_titular: bool = False
@@ -33,6 +38,14 @@ class GastoState(rx.State):
         if not isinstance(self.tarjetas, list):
             return []
         return [t for t in self.tarjetas if t.tipo == self.forma_pago]
+
+    def set_categoria_id_filtro(self, value: str) -> Any:
+        self.categoria_id_filtro = value
+        return GastoState.load_gastos
+
+    def set_forma_pago_filtro(self, value: str) -> Any:
+        self.forma_pago_filtro = value
+        return GastoState.load_gastos
 
     def set_categoria_option(self, value: str) -> None:
         self.categoria_option = value
@@ -135,6 +148,8 @@ class GastoState(rx.State):
         self.categorias_options = [
             f"{c.id}|{c.icono} {c.nombre}" for c in self.categorias
         ]
+        self.categorias_filtro_options = ["0|Todas las categorías"] + self.categorias_options
+        
         if not self.categoria_option and self.categorias_options:
             self.categoria_option = self.categorias_options[0]
 
@@ -310,6 +325,17 @@ class GastoState(rx.State):
                     self.tarjeta_es_titular = False
                     self.gastos = []
                     return None
+
+            # Aplicar filtros adicionales
+            if self.categoria_id_filtro and not self.categoria_id_filtro.startswith("0|"):
+                try:
+                    cat_id = self._parse_categoria_id_from_option(self.categoria_id_filtro)
+                    query = query.where(Gasto.categoria_id == cat_id)
+                except ValueError:
+                    pass
+
+            if self.forma_pago_filtro != "todas":
+                query = query.where(Gasto.forma_pago == self.forma_pago_filtro)
 
             self.gastos = list(session.exec(query.order_by(Gasto.fecha.desc(), Gasto.created_at.desc())).all())
 
