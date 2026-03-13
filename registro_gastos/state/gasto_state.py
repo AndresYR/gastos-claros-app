@@ -29,6 +29,8 @@ class GastoState(rx.State):
     forma_pago_filtro: str = "todas"  # todas, efectivo, debito, credito
     fecha_inicio_filtro: str = ""
     fecha_fin_filtro: str = ""
+    monto_min_filtro: str = ""
+    monto_max_filtro: str = ""
 
     tarjeta_id: str = ""  # filtro / selección actual
     tarjeta_es_titular: bool = False
@@ -55,6 +57,14 @@ class GastoState(rx.State):
 
     def set_fecha_fin_filtro(self, value: str) -> Any:
         self.fecha_fin_filtro = value
+        return GastoState.load_gastos
+
+    def set_monto_min_filtro(self, value: str) -> Any:
+        self.monto_min_filtro = value
+        return GastoState.load_gastos
+
+    def set_monto_max_filtro(self, value: str) -> Any:
+        self.monto_max_filtro = value
         return GastoState.load_gastos
 
     def set_categoria_option(self, value: str) -> None:
@@ -356,6 +366,20 @@ class GastoState(rx.State):
             if self.fecha_fin_filtro:
                 try:
                     query = query.where(Gasto.fecha <= date.fromisoformat(self.fecha_fin_filtro))
+                except ValueError:
+                    pass
+
+            if self.monto_min_filtro:
+                try:
+                    m_min = self._parse_float(self.monto_min_filtro)
+                    query = query.where(Gasto.monto >= m_min)
+                except ValueError:
+                    pass
+
+            if self.monto_max_filtro:
+                try:
+                    m_max = self._parse_float(self.monto_max_filtro)
+                    query = query.where(Gasto.monto <= m_max)
                 except ValueError:
                     pass
 

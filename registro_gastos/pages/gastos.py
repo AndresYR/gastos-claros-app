@@ -267,6 +267,29 @@ def _filter_bar() -> rx.Component:
                 ),
                 spacing="3", width="100%", align_items="end",
             ),
+            rx.hstack(
+                rx.vstack(
+                    rx.text("Monto Min", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
+                    rx.el.input(
+                        placeholder="0,00",
+                        value=GastoState.monto_min_filtro,
+                        on_change=GastoState.set_monto_min_filtro,
+                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3] px-2",
+                    ),
+                    spacing="1", align_items="start", flex="1",
+                ),
+                rx.vstack(
+                    rx.text("Monto Max", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
+                    rx.el.input(
+                        placeholder="Sin límite",
+                        value=GastoState.monto_max_filtro,
+                        on_change=GastoState.set_monto_max_filtro,
+                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3] px-2",
+                    ),
+                    spacing="1", align_items="start", flex="1",
+                ),
+                spacing="3", width="100%", align_items="end",
+            ),
             width="100%",
             spacing="3",
         ),
