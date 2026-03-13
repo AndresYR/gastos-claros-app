@@ -244,7 +244,31 @@ def _filter_bar() -> rx.Component:
                 ),
                 spacing="3", width="100%", align_items="end",
             ),
+            rx.hstack(
+                rx.vstack(
+                    rx.text("Desde", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
+                    rx.el.input(
+                        type="date",
+                        value=GastoState.fecha_inicio_filtro,
+                        on_change=GastoState.set_fecha_inicio_filtro,
+                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3] px-2",
+                    ),
+                    spacing="1", align_items="start", flex="1",
+                ),
+                rx.vstack(
+                    rx.text("Hasta", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
+                    rx.el.input(
+                        type="date",
+                        value=GastoState.fecha_fin_filtro,
+                        on_change=GastoState.set_fecha_fin_filtro,
+                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3] px-2",
+                    ),
+                    spacing="1", align_items="start", flex="1",
+                ),
+                spacing="3", width="100%", align_items="end",
+            ),
             width="100%",
+            spacing="3",
         ),
         class_name="bg-slate-50 dark:bg-slate-900/50 px-4 py-3 border-b border-slate-200 dark:border-slate-800",
     )

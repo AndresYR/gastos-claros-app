@@ -27,6 +27,8 @@ class GastoState(rx.State):
     # Filtros
     categoria_id_filtro: str = "0|Todas las categorías"
     forma_pago_filtro: str = "todas"  # todas, efectivo, debito, credito
+    fecha_inicio_filtro: str = ""
+    fecha_fin_filtro: str = ""
 
     tarjeta_id: str = ""  # filtro / selección actual
     tarjeta_es_titular: bool = False
@@ -45,6 +47,14 @@ class GastoState(rx.State):
 
     def set_forma_pago_filtro(self, value: str) -> Any:
         self.forma_pago_filtro = value
+        return GastoState.load_gastos
+
+    def set_fecha_inicio_filtro(self, value: str) -> Any:
+        self.fecha_inicio_filtro = value
+        return GastoState.load_gastos
+
+    def set_fecha_fin_filtro(self, value: str) -> Any:
+        self.fecha_fin_filtro = value
         return GastoState.load_gastos
 
     def set_categoria_option(self, value: str) -> None:
@@ -336,6 +346,18 @@ class GastoState(rx.State):
 
             if self.forma_pago_filtro != "todas":
                 query = query.where(Gasto.forma_pago == self.forma_pago_filtro)
+
+            if self.fecha_inicio_filtro:
+                try:
+                    query = query.where(Gasto.fecha >= date.fromisoformat(self.fecha_inicio_filtro))
+                except ValueError:
+                    pass
+
+            if self.fecha_fin_filtro:
+                try:
+                    query = query.where(Gasto.fecha <= date.fromisoformat(self.fecha_fin_filtro))
+                except ValueError:
+                    pass
 
             self.gastos = list(session.exec(query.order_by(Gasto.fecha.desc(), Gasto.created_at.desc())).all())
 
