@@ -96,11 +96,41 @@ class GastoState(rx.State):
     success: str = ""
 
     mostrar_formulario: bool = False
+    mostrar_filtros: bool = False
 
     def toggle_formulario(self):
         self.mostrar_formulario = not self.mostrar_formulario
         if not self.mostrar_formulario:
             self._reset_form()
+
+    def toggle_filtros(self):
+        self.mostrar_filtros = not self.mostrar_filtros
+
+    @rx.var
+    def filtros_activos_count(self) -> int:
+        count = 0
+        if self.categoria_id_filtro and not self.categoria_id_filtro.startswith("0|"):
+            count += 1
+        if self.forma_pago_filtro != "todas":
+            count += 1
+        if self.fecha_inicio_filtro:
+            count += 1
+        if self.fecha_fin_filtro:
+            count += 1
+        if self.monto_min_filtro:
+            count += 1
+        if self.monto_max_filtro:
+            count += 1
+        return count
+
+    def limpiar_filtros(self):
+        self.categoria_id_filtro = "0|Todas las categorías"
+        self.forma_pago_filtro = "todas"
+        self.fecha_inicio_filtro = ""
+        self.fecha_fin_filtro = ""
+        self.monto_min_filtro = ""
+        self.monto_max_filtro = ""
+        return GastoState.load_gastos
 
     def set_tarjeta_id(self, value: str) -> None:
         self.tarjeta_id = value

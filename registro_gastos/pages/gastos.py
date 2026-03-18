@@ -218,82 +218,164 @@ def _gasto_form() -> rx.Component:
         on_close=GastoState.toggle_formulario
     )
 
-def _filter_bar() -> rx.Component:
-    return rx.box(
-        rx.vstack(
+def _active_filters_summary() -> rx.Component:
+    return rx.cond(
+        GastoState.filtros_activos_count > 0,
+        rx.box(
             rx.hstack(
+                rx.hstack(
+                    rx.box("filter_alt", class_name="material-symbols-outlined text-xs text-[#2094f3]"),
+                    rx.text(f"{GastoState.filtros_activos_count} filtros activos", class_name="text-[11px] font-bold text-[#2094f3]"),
+                    spacing="1", align_items="center",
+                    class_name="bg-[#2094f3]/10 px-2 py-1 rounded-full",
+                    on_click=GastoState.toggle_filtros,
+                    cursor="pointer",
+                ),
+                rx.spacer(),
+                rx.button(
+                    "Limpiar",
+                    on_click=GastoState.limpiar_filtros,
+                    variant="ghost", size="1",
+                    class_name="text-[10px] text-slate-400 font-bold uppercase tracking-wider",
+                ),
+                width="100%", align_items="center",
+            ),
+            class_name="px-4 py-2 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 animate-in slide-in-from-top duration-300",
+        ),
+        rx.fragment()
+    )
+
+def _filter_drawer() -> rx.Component:
+    return rx.box(
+        # Backdrop
+        rx.box(
+            class_name="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-[100] animate-in fade-in duration-300",
+            on_click=GastoState.toggle_filtros,
+        ),
+        # Drawer content
+        rx.box(
+            rx.vstack(
+                # Handle
+                rx.box(class_name="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4"),
+                
+                rx.hstack(
+                    rx.heading("Filtros", class_name="text-xl font-bold"),
+                    rx.spacer(),
+                    rx.button(
+                        "Limpiar todo",
+                        on_click=GastoState.limpiar_filtros,
+                        variant="ghost",
+                        size="1",
+                        class_name="text-xs text-[#2094f3] font-bold",
+                    ),
+                    width="100%", align_items="center", margin_bottom="6",
+                ),
+
                 rx.vstack(
-                    rx.text("Categoría", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
+                    rx.text("Categoría", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
                     rx.select(
                         GastoState.categorias_filtro_options,
                         value=GastoState.categoria_id_filtro,
                         on_change=GastoState.set_categoria_id_filtro,
-                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3]",
+                        width="100%",
+                        variant="surface",
+                        class_name="h-12 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
                     ),
-                    spacing="1", align_items="start", flex="1",
+                    spacing="0", align_items="start", width="100%", margin_bottom="5",
                 ),
+
                 rx.vstack(
-                    rx.text("Pago", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
-                    rx.select(
-                        {"todas": "Todos", "efectivo": "Efectivo", "debito": "Débito", "credito": "Crédito"},
-                        value=GastoState.forma_pago_filtro,
-                        on_change=GastoState.set_forma_pago_filtro,
-                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3]",
+                    rx.text("Método de Pago", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
+                    rx.grid(
+                        rx.button(
+                            "Todos",
+                            on_click=lambda: GastoState.set_forma_pago_filtro("todas"),
+                            class_name=rx.cond(GastoState.forma_pago_filtro == "todas", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                            size="3", variant="surface", radius="large", width="100%"
+                        ),
+                        rx.button(
+                            "Efectivo",
+                            on_click=lambda: GastoState.set_forma_pago_filtro("efectivo"),
+                            class_name=rx.cond(GastoState.forma_pago_filtro == "efectivo", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                            size="3", variant="surface", radius="large", width="100%"
+                        ),
+                        rx.button(
+                            "Débito",
+                            on_click=lambda: GastoState.set_forma_pago_filtro("debito"),
+                            class_name=rx.cond(GastoState.forma_pago_filtro == "debito", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                            size="3", variant="surface", radius="large", width="100%"
+                        ),
+                        rx.button(
+                            "Crédito",
+                            on_click=lambda: GastoState.set_forma_pago_filtro("credito"),
+                            class_name=rx.cond(GastoState.forma_pago_filtro == "credito", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                            size="3", variant="surface", radius="large", width="100%"
+                        ),
+                        columns="4", spacing="2", width="100%",
                     ),
-                    spacing="1", align_items="start", width="110px",
+                    spacing="2", align_items="start", width="100%", margin_bottom="5",
                 ),
-                spacing="3", width="100%", align_items="end",
+
+                rx.grid(
+                    rx.vstack(
+                        rx.text("Desde", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
+                        rx.el.input(
+                            type="date",
+                            value=GastoState.fecha_inicio_filtro,
+                            on_change=GastoState.set_fecha_inicio_filtro,
+                            class_name="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
+                        ),
+                        spacing="0", align_items="start", width="100%",
+                    ),
+                    rx.vstack(
+                        rx.text("Hasta", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
+                        rx.el.input(
+                            type="date",
+                            value=GastoState.fecha_fin_filtro,
+                            on_change=GastoState.set_fecha_fin_filtro,
+                            class_name="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
+                        ),
+                        spacing="0", align_items="start", width="100%",
+                    ),
+                    columns="2", spacing="3", width="100%", margin_bottom="5",
+                ),
+
+                rx.grid(
+                    rx.vstack(
+                        rx.text("Monto Mín.", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
+                        rx.el.input(
+                            placeholder="$ 0,00",
+                            value=GastoState.monto_min_filtro,
+                            on_change=GastoState.set_monto_min_filtro,
+                            class_name="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
+                        ),
+                        spacing="0", align_items="start", width="100%",
+                    ),
+                    rx.vstack(
+                        rx.text("Monto Máx.", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
+                        rx.el.input(
+                            placeholder="Sin límite",
+                            value=GastoState.monto_max_filtro,
+                            on_change=GastoState.set_monto_max_filtro,
+                            class_name="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
+                        ),
+                        spacing="0", align_items="start", width="100%",
+                    ),
+                    columns="2", spacing="3", width="100%", margin_bottom="8",
+                ),
+
+                rx.button(
+                    "Ver resultados",
+                    on_click=GastoState.toggle_filtros,
+                    class_name="w-full bg-[#2094f3] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#2094f3]/25 transition-all active:scale-95 mt-4",
+                ),
+
+                width="100%",
+                spacing="0",
+                class_name="bg-white dark:bg-slate-900 rounded-t-[32px] fixed bottom-0 left-0 right-0 z-[101] shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.3)] animate-in slide-in-from-bottom duration-300 px-7 pt-4 pb-12",
             ),
-            rx.hstack(
-                rx.vstack(
-                    rx.text("Desde", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
-                    rx.el.input(
-                        type="date",
-                        value=GastoState.fecha_inicio_filtro,
-                        on_change=GastoState.set_fecha_inicio_filtro,
-                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3] px-2",
-                    ),
-                    spacing="1", align_items="start", flex="1",
-                ),
-                rx.vstack(
-                    rx.text("Hasta", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
-                    rx.el.input(
-                        type="date",
-                        value=GastoState.fecha_fin_filtro,
-                        on_change=GastoState.set_fecha_fin_filtro,
-                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3] px-2",
-                    ),
-                    spacing="1", align_items="start", flex="1",
-                ),
-                spacing="3", width="100%", align_items="end",
-            ),
-            rx.hstack(
-                rx.vstack(
-                    rx.text("Monto Min", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
-                    rx.el.input(
-                        placeholder="0,00",
-                        value=GastoState.monto_min_filtro,
-                        on_change=GastoState.set_monto_min_filtro,
-                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3] px-2",
-                    ),
-                    spacing="1", align_items="start", flex="1",
-                ),
-                rx.vstack(
-                    rx.text("Monto Max", class_name="text-[10px] font-bold text-slate-400 uppercase tracking-wider"),
-                    rx.el.input(
-                        placeholder="Sin límite",
-                        value=GastoState.monto_max_filtro,
-                        on_change=GastoState.set_monto_max_filtro,
-                        class_name="w-full h-9 bg-white dark:bg-slate-800 border-none shadow-sm text-xs rounded-lg focus:ring-1 focus:ring-[#2094f3] px-2",
-                    ),
-                    spacing="1", align_items="start", flex="1",
-                ),
-                spacing="3", width="100%", align_items="end",
-            ),
-            width="100%",
-            spacing="3",
         ),
-        class_name="bg-slate-50 dark:bg-slate-900/50 px-4 py-3 border-b border-slate-200 dark:border-slate-800",
+        class_name="fixed inset-0 z-[100] flex items-end justify-center",
     )
 
 def gastos_page() -> rx.Component:
@@ -307,14 +389,33 @@ def gastos_page() -> rx.Component:
                         rx.heading("Gastos Claros", class_name="text-xl font-bold tracking-tight"),
                         spacing="2", align_items="center",
                     ),
-                    rx.button(rx.box("search", class_name="material-symbols-outlined"), variant="ghost", size="2"),
+                    rx.hstack(
+                        rx.box(
+                            rx.button(
+                                rx.box("filter_list", class_name="material-symbols-outlined"),
+                                on_click=GastoState.toggle_filtros,
+                                variant="ghost", size="2",
+                                class_name=rx.cond(GastoState.filtros_activos_count > 0, "text-[#2094f3]", "text-slate-400"),
+                            ),
+                            rx.cond(
+                                GastoState.filtros_activos_count > 0,
+                                rx.box(
+                                    rx.text(GastoState.filtros_activos_count, class_name="text-[9px] text-white font-bold"),
+                                    class_name="absolute -top-1 -right-1 size-4 bg-red-500 rounded-full flex items-center justify-center border-2 border-white dark:border-slate-900",
+                                ),
+                            ),
+                            class_name="relative",
+                        ),
+                        rx.button(rx.box("search", class_name="material-symbols-outlined"), variant="ghost", size="2"),
+                        spacing="1",
+                    ),
                     justify_content="space-between", width="100%",
                 ),
                 spacing="0", width="100%",
             ),
             class_name="sticky top-0 z-10 bg-white dark:bg-slate-900 px-4 pt-6 pb-4 border-b border-slate-200 dark:border-slate-800",
         ),
-        _filter_bar(),
+        _active_filters_summary(),
         # Content
         rx.box(
             rx.vstack(
@@ -342,6 +443,7 @@ def gastos_page() -> rx.Component:
         ),
         # Modal
         rx.cond(GastoState.mostrar_formulario, _gasto_form()),
+        rx.cond(GastoState.mostrar_filtros, _filter_drawer()),
         active_page="gastos",
         on_mount=[GastoState.load_tarjetas, GastoState.load_categorias, GastoState.load_gastos],
     )
