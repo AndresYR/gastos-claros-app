@@ -4,6 +4,7 @@ import reflex as rx
 
 from .models.usuario import Usuario  # noqa: F401
 from .pages.categorias import categorias_page
+from .pages.compartido import compartido_page
 from .pages.gastos import gastos_page
 from .pages.index import index_page
 from .pages.login import login_page
@@ -32,3 +33,4 @@ app.add_page(gastos_page, route="/gastos", on_load=AuthState.require_auth)
 app.add_page(
     reporte_mensual_page, route="/reporte-mensual", on_load=AuthState.require_auth
 )
+app.add_page(compartido_page, route="/compartido", on_load=AuthState.require_auth)

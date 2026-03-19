@@ -26,7 +26,7 @@ def bottom_navbar(active_page: str = "") -> rx.Component:
             navbar_item("credit_card", "Tarjetas", "/tarjetas", active=(active_page == "tarjetas")),
             navbar_item("category", "Categorías", "/categorias", active=(active_page == "categorias")),
             navbar_item("query_stats", "Reportes", "/reporte-mensual", active=(active_page == "reporte-mensual")),
-            navbar_item("group", "Compartido", "/", active=(active_page == "compartido")),
+            navbar_item("group", "Compartido", "/compartido", active=(active_page == "compartido")),
             columns="6",
             align_items="center",
             class_name="max-w-[430px] mx-auto",
