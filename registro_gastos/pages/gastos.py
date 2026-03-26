@@ -3,6 +3,8 @@ from registro_gastos.models.gasto import Gasto
 from registro_gastos.models.tarjeta import Tarjeta
 from registro_gastos.models.categoria import Categoria
 from registro_gastos.state.gasto_state import GastoState
+from registro_gastos.state.gasto_form_state import GastoFormState
+from registro_gastos.state.gasto_filter_state import GastoFilterState
 from registro_gastos.components.layout import base_layout
 from registro_gastos.components.cards import card_container
 from registro_gastos.components.modals import modal_overlay, modal_header
@@ -42,9 +44,9 @@ def _gasto_item(g: Gasto) -> rx.Component:
                     rx.button(rx.box("more_vert", class_name="material-symbols-outlined text-slate-400"), variant="ghost", size="1")
                 ),
                 rx.menu.content(
-                    rx.menu.item("Editar", on_click=lambda: [GastoState.start_edit(g.id), GastoState.set_mostrar_formulario(True)]),
+                    rx.menu.item("Editar", on_click=lambda: [GastoFormState.start_edit(g.id), GastoFormState.set_mostrar_formulario(True)]),
                     rx.menu.separator(),
-                    rx.menu.item("Eliminar", color_scheme="red", on_click=lambda: GastoState.delete(g.id)),
+                    rx.menu.item("Eliminar", color_scheme="red", on_click=lambda: GastoFormState.delete(g.id)),
                 ),
             ),
             spacing="3",
@@ -55,7 +57,7 @@ def _gasto_item(g: Gasto) -> rx.Component:
     )
 
 def _mini_card(t: Tarjeta) -> rx.Component:
-    is_selected = GastoState.tarjeta_id_form == t.id.to_string()
+    is_selected = GastoFormState.tarjeta_id_form == t.id.to_string()
     
     return rx.box(
         rx.vstack(
@@ -85,7 +87,7 @@ def _mini_card(t: Tarjeta) -> rx.Component:
             justify_content="center",
             height="100%",
         ),
-        on_click=lambda: GastoState.set_tarjeta_id_form(t.id.to_string()),
+        on_click=lambda: GastoFormState.set_tarjeta_id_form(t.id.to_string()),
         class_name=rx.cond(
             is_selected,
             "w-28 h-20 p-2.5 rounded-xl bg-[#2094f3] text-white shadow-lg shadow-[#2094f3]/30 shrink-0 cursor-pointer transition-all border-2 border-[#2094f3]",
@@ -97,8 +99,8 @@ def _gasto_form() -> rx.Component:
     return modal_overlay(
         rx.vstack(
             modal_header(
-                rx.cond(GastoState.gasto_id_editando, "Editar Gasto", "Nuevo Gasto"),
-                on_close=GastoState.toggle_formulario
+                rx.cond(GastoFormState.gasto_id_editando, "Editar Gasto", "Nuevo Gasto"),
+                on_close=GastoFormState.toggle_formulario
             ),
             rx.form(
                 rx.vstack(
@@ -109,8 +111,8 @@ def _gasto_form() -> rx.Component:
                             rx.text("$", class_name="text-3xl font-bold text-slate-400"),
                             rx.el.input(
                                 placeholder="0,00",
-                                value=GastoState.monto,
-                                on_change=GastoState.set_monto,
+                                value=GastoFormState.monto,
+                                on_change=GastoFormState.set_monto,
                                 class_name="text-4xl font-bold bg-transparent border-none focus:ring-0 text-slate-900 dark:text-slate-100 p-0 text-center w-40 outline-none",
                             ),
                             spacing="1", align_items="center",
@@ -122,8 +124,8 @@ def _gasto_form() -> rx.Component:
                             rx.text("Fecha", class_name="text-xs font-semibold text-slate-500 mb-1"),
                             rx.el.input(
                                 type="date",
-                                value=GastoState.fecha,
-                                on_change=GastoState.set_fecha,
+                                value=GastoFormState.fecha,
+                                on_change=GastoFormState.set_fecha,
                                 class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
                             ),
                             spacing="0", align_items="start",
@@ -132,8 +134,8 @@ def _gasto_form() -> rx.Component:
                             rx.text("Descripción", class_name="text-xs font-semibold text-slate-500 mb-1"),
                             rx.el.input(
                                 placeholder="Ej: Supermercado",
-                                value=GastoState.descripcion,
-                                on_change=GastoState.set_descripcion,
+                                value=GastoFormState.descripcion,
+                                on_change=GastoFormState.set_descripcion,
                                 class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
                             ),
                             spacing="0", align_items="start",
@@ -144,8 +146,8 @@ def _gasto_form() -> rx.Component:
                         rx.text("Categoría", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
                         rx.select(
                             GastoState.categorias_options,
-                            value=GastoState.categoria_option,
-                            on_change=GastoState.set_categoria_option,
+                            value=GastoFormState.categoria_option,
+                            on_change=GastoFormState.set_categoria_option,
                             class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
                         ),
                         spacing="0", align_items="start", width="100%",
@@ -155,20 +157,20 @@ def _gasto_form() -> rx.Component:
                         rx.grid(
                             rx.button(
                                 "Efectivo",
-                                on_click=lambda: GastoState.set_forma_pago("efectivo"),
-                                class_name=rx.cond(GastoState.forma_pago == "efectivo", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                                on_click=lambda: GastoFormState.set_forma_pago("efectivo"),
+                                class_name=rx.cond(GastoFormState.forma_pago == "efectivo", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
                                 size="2", variant="surface", radius="full"
                             ),
                             rx.button(
                                 "Débito",
-                                on_click=lambda: GastoState.set_forma_pago("debito"),
-                                class_name=rx.cond(GastoState.forma_pago == "debito", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                                on_click=lambda: GastoFormState.set_forma_pago("debito"),
+                                class_name=rx.cond(GastoFormState.forma_pago == "debito", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
                                 size="2", variant="surface", radius="full"
                             ),
                             rx.button(
                                 "Crédito",
-                                on_click=lambda: GastoState.set_forma_pago("credito"),
-                                class_name=rx.cond(GastoState.forma_pago == "credito", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                                on_click=lambda: GastoFormState.set_forma_pago("credito"),
+                                class_name=rx.cond(GastoFormState.forma_pago == "credito", "bg-[#2094f3] text-white", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
                                 size="2", variant="surface", radius="full"
                             ),
                             columns="3", spacing="2", width="100%",
@@ -176,7 +178,7 @@ def _gasto_form() -> rx.Component:
                         spacing="2", align_items="start", width="100%",
                     ),
                     rx.cond(
-                        GastoState.forma_pago != "efectivo",
+                        GastoFormState.forma_pago != "efectivo",
                         rx.vstack(
                             rx.text("Seleccionar Tarjeta", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
                             rx.box(
@@ -191,21 +193,21 @@ def _gasto_form() -> rx.Component:
                         ),
                     ),
                     rx.cond(
-                        GastoState.forma_pago == "credito",
+                        GastoFormState.forma_pago == "credito",
                         rx.vstack(
                             rx.text("Cuotas", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
                             rx.select(
                                 ["1", "3", "6", "12", "18", "24"],
-                                value=GastoState.cantidad_cuotas,
-                                on_change=GastoState.set_cantidad_cuotas,
+                                value=GastoFormState.cantidad_cuotas,
+                                on_change=GastoFormState.set_cantidad_cuotas,
                                 class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
                             ),
                             spacing="0", align_items="start", width="100%",
                         ),
                     ),
                     rx.button(
-                        rx.cond(GastoState.gasto_id_editando, "Actualizar Gasto", "Guardar Gasto"),
-                        on_click=GastoState.save,
+                        rx.cond(GastoFormState.gasto_id_editando, "Actualizar Gasto", "Guardar Gasto"),
+                        on_click=GastoFormState.save,
                         class_name="w-full bg-[#2094f3] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-8 transition-all active:scale-95",
                     ),
                     spacing="0",
@@ -215,26 +217,26 @@ def _gasto_form() -> rx.Component:
             width="100%",
             spacing="0",
         ),
-        on_close=GastoState.toggle_formulario
+        on_close=GastoFormState.toggle_formulario
     )
 
 def _active_filters_summary() -> rx.Component:
     return rx.cond(
-        GastoState.filtros_activos_count > 0,
+        GastoFilterState.filtros_activos_count > 0,
         rx.box(
             rx.hstack(
                 rx.hstack(
                     rx.box("filter_alt", class_name="material-symbols-outlined text-xs text-[#2094f3]"),
-                    rx.text(f"{GastoState.filtros_activos_count} filtros activos", class_name="text-[11px] font-bold text-[#2094f3]"),
+                    rx.text(f"{GastoFilterState.filtros_activos_count} filtros activos", class_name="text-[11px] font-bold text-[#2094f3]"),
                     spacing="1", align_items="center",
                     class_name="bg-[#2094f3]/10 px-2 py-1 rounded-full",
-                    on_click=GastoState.toggle_filtros,
+                    on_click=GastoFilterState.toggle_filtros,
                     cursor="pointer",
                 ),
                 rx.spacer(),
                 rx.button(
                     "Limpiar",
-                    on_click=GastoState.limpiar_filtros,
+                    on_click=GastoFilterState.limpiar_filtros,
                     variant="ghost", size="1",
                     class_name="text-[10px] text-slate-400 font-bold uppercase tracking-wider",
                 ),
@@ -250,7 +252,7 @@ def _filter_drawer() -> rx.Component:
         # Backdrop
         rx.box(
             class_name="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-[100] animate-in fade-in duration-300",
-            on_click=GastoState.toggle_filtros,
+            on_click=GastoFilterState.toggle_filtros,
         ),
         # Drawer content
         rx.box(
@@ -263,7 +265,7 @@ def _filter_drawer() -> rx.Component:
                     rx.spacer(),
                     rx.button(
                         "Limpiar todo",
-                        on_click=GastoState.limpiar_filtros,
+                        on_click=GastoFilterState.limpiar_filtros,
                         variant="ghost",
                         size="1",
                         class_name="text-xs text-[#2094f3] font-bold",
@@ -275,8 +277,8 @@ def _filter_drawer() -> rx.Component:
                     rx.text("Categoría", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
                     rx.select(
                         GastoState.categorias_filtro_options,
-                        value=GastoState.categoria_id_filtro,
-                        on_change=GastoState.set_categoria_id_filtro,
+                        value=GastoFilterState.categoria_id_filtro,
+                        on_change=GastoFilterState.set_categoria_id_filtro,
                         width="100%",
                         variant="surface",
                         class_name="h-12 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
@@ -289,26 +291,26 @@ def _filter_drawer() -> rx.Component:
                     rx.grid(
                         rx.button(
                             "Todos",
-                            on_click=lambda: GastoState.set_forma_pago_filtro("todas"),
-                            class_name=rx.cond(GastoState.forma_pago_filtro == "todas", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                            on_click=lambda: GastoFilterState.set_forma_pago_filtro("todas"),
+                            class_name=rx.cond(GastoFilterState.forma_pago_filtro == "todas", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
                             size="3", variant="surface", radius="large", width="100%"
                         ),
                         rx.button(
                             "Efectivo",
-                            on_click=lambda: GastoState.set_forma_pago_filtro("efectivo"),
-                            class_name=rx.cond(GastoState.forma_pago_filtro == "efectivo", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                            on_click=lambda: GastoFilterState.set_forma_pago_filtro("efectivo"),
+                            class_name=rx.cond(GastoFilterState.forma_pago_filtro == "efectivo", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
                             size="3", variant="surface", radius="large", width="100%"
                         ),
                         rx.button(
                             "Débito",
-                            on_click=lambda: GastoState.set_forma_pago_filtro("debito"),
-                            class_name=rx.cond(GastoState.forma_pago_filtro == "debito", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                            on_click=lambda: GastoFilterState.set_forma_pago_filtro("debito"),
+                            class_name=rx.cond(GastoFilterState.forma_pago_filtro == "debito", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
                             size="3", variant="surface", radius="large", width="100%"
                         ),
                         rx.button(
                             "Crédito",
-                            on_click=lambda: GastoState.set_forma_pago_filtro("credito"),
-                            class_name=rx.cond(GastoState.forma_pago_filtro == "credito", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
+                            on_click=lambda: GastoFilterState.set_forma_pago_filtro("credito"),
+                            class_name=rx.cond(GastoFilterState.forma_pago_filtro == "credito", "bg-[#2094f3] text-white shadow-md shadow-[#2094f3]/20", "bg-slate-100 dark:bg-slate-800 text-slate-500"),
                             size="3", variant="surface", radius="large", width="100%"
                         ),
                         columns="4", spacing="2", width="100%",
@@ -321,8 +323,8 @@ def _filter_drawer() -> rx.Component:
                         rx.text("Desde", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
                         rx.el.input(
                             type="date",
-                            value=GastoState.fecha_inicio_filtro,
-                            on_change=GastoState.set_fecha_inicio_filtro,
+                            value=GastoFilterState.fecha_inicio_filtro,
+                            on_change=GastoFilterState.set_fecha_inicio_filtro,
                             class_name="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
                         ),
                         spacing="0", align_items="start", width="100%",
@@ -331,8 +333,8 @@ def _filter_drawer() -> rx.Component:
                         rx.text("Hasta", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
                         rx.el.input(
                             type="date",
-                            value=GastoState.fecha_fin_filtro,
-                            on_change=GastoState.set_fecha_fin_filtro,
+                            value=GastoFilterState.fecha_fin_filtro,
+                            on_change=GastoFilterState.set_fecha_fin_filtro,
                             class_name="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
                         ),
                         spacing="0", align_items="start", width="100%",
@@ -345,8 +347,8 @@ def _filter_drawer() -> rx.Component:
                         rx.text("Monto Mín.", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
                         rx.el.input(
                             placeholder="$ 0,00",
-                            value=GastoState.monto_min_filtro,
-                            on_change=GastoState.set_monto_min_filtro,
+                            value=GastoFilterState.monto_min_filtro,
+                            on_change=GastoFilterState.set_monto_min_filtro,
                             class_name="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
                         ),
                         spacing="0", align_items="start", width="100%",
@@ -355,8 +357,8 @@ def _filter_drawer() -> rx.Component:
                         rx.text("Monto Máx.", class_name="text-sm font-bold text-slate-700 dark:text-slate-200 mb-1"),
                         rx.el.input(
                             placeholder="Sin límite",
-                            value=GastoState.monto_max_filtro,
-                            on_change=GastoState.set_monto_max_filtro,
+                            value=GastoFilterState.monto_max_filtro,
+                            on_change=GastoFilterState.set_monto_max_filtro,
                             class_name="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-none text-sm font-medium focus:ring-2 focus:ring-[#2094f3]",
                         ),
                         spacing="0", align_items="start", width="100%",
@@ -366,7 +368,7 @@ def _filter_drawer() -> rx.Component:
 
                 rx.button(
                     "Ver resultados",
-                    on_click=GastoState.toggle_filtros,
+                    on_click=GastoFilterState.toggle_filtros,
                     class_name="w-full bg-[#2094f3] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#2094f3]/25 transition-all active:scale-95 mt-4",
                 ),
 
@@ -393,14 +395,14 @@ def gastos_page() -> rx.Component:
                         rx.box(
                             rx.button(
                                 rx.box("filter_list", class_name="material-symbols-outlined"),
-                                on_click=GastoState.toggle_filtros,
+                                on_click=GastoFilterState.toggle_filtros,
                                 variant="ghost", size="2",
-                                class_name=rx.cond(GastoState.filtros_activos_count > 0, "text-[#2094f3]", "text-slate-400"),
+                                class_name=rx.cond(GastoFilterState.filtros_activos_count > 0, "text-[#2094f3]", "text-slate-400"),
                             ),
                             rx.cond(
-                                GastoState.filtros_activos_count > 0,
+                                GastoFilterState.filtros_activos_count > 0,
                                 rx.box(
-                                    rx.text(GastoState.filtros_activos_count, class_name="text-[9px] text-white font-bold"),
+                                    rx.text(GastoFilterState.filtros_activos_count, class_name="text-[9px] text-white font-bold"),
                                     class_name="absolute -top-1 -right-1 size-4 bg-red-500 rounded-full flex items-center justify-center border-2 border-white dark:border-slate-900",
                                 ),
                             ),
@@ -420,7 +422,7 @@ def gastos_page() -> rx.Component:
         rx.box(
             rx.vstack(
                 rx.box(
-                    status_message(GastoState.error, GastoState.success),
+                    status_message(GastoFormState.error, GastoFormState.success),
                     padding_x="4", width="100%", padding_top="4"
                 ),
                 rx.cond(
@@ -438,12 +440,12 @@ def gastos_page() -> rx.Component:
         # FAB
         rx.button(
             rx.box("add", class_name="material-symbols-outlined text-3xl"),
-            on_click=lambda: [GastoState.start_create(), GastoState.set_mostrar_formulario(True)],
+            on_click=lambda: [GastoFormState.start_create(), GastoFormState.set_mostrar_formulario(True)],
             class_name="fixed bottom-24 right-6 size-14 rounded-full bg-[#2094f3] shadow-lg shadow-[#2094f3]/40 text-white active:scale-95 transition-transform flex items-center justify-center z-20",
         ),
         # Modal
-        rx.cond(GastoState.mostrar_formulario, _gasto_form()),
-        rx.cond(GastoState.mostrar_filtros, _filter_drawer()),
+        rx.cond(GastoFormState.mostrar_formulario, _gasto_form()),
+        rx.cond(GastoFilterState.mostrar_filtros, _filter_drawer()),
         active_page="gastos",
-        on_mount=[GastoState.load_tarjetas, GastoState.load_categorias, GastoState.load_gastos],
+        on_mount=GastoState.load_page_data,
     )

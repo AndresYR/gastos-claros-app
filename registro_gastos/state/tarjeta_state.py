@@ -80,7 +80,6 @@ class TarjetaState(rx.State):
         self.success = ""
         self.extension_error = ""
         self.extension_success = ""
-        self.usuario_encontrado_nombre = ""
 
     def _reset_form(self) -> None:
         self.tarjeta_id_editando = None
