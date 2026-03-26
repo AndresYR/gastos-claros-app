@@ -22,6 +22,11 @@ class CompartidoState(rx.State):
     
     error: str = ""
 
+    @rx.var
+    def opciones_usuarios_filtro(self) -> List[str]:
+        """Retorna la lista de IDs para el selector de filtros."""
+        return ["todos"] + [u.id for u in self.usuarios_vinculados]
+
     async def cargar_datos(self):
         """Carga los usuarios vinculados y los gastos combinados."""
         auth_state = await self.get_state(AuthState)

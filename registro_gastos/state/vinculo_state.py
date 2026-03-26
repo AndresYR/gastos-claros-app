@@ -23,6 +23,14 @@ class VinculoState(rx.State):
     error_invitacion: str = ""
     exito_invitacion: str = ""
 
+    @rx.var
+    def opciones_usuarios_vinculados(self) -> list[str]:
+        """Retorna la lista de familiares vinculados en formato 'ID|Nombre'."""
+        return [
+            f"{u.id}|{u.nombre}" 
+            for u in self.usuarios_vinculados
+        ]
+
     async def cargar_vinculos(self):
         """Carga los vínculos del usuario actual."""
         auth_state = await self.get_state(AuthState)

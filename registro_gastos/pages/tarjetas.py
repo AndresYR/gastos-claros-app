@@ -2,6 +2,7 @@ import reflex as rx
 from registro_gastos.models.tarjeta import Tarjeta
 from registro_gastos.state.auth_state import AuthState
 from registro_gastos.state.tarjeta_state import TarjetaState
+from registro_gastos.state.vinculo_state import VinculoState
 from registro_gastos.components.layout import base_layout
 from registro_gastos.components.cards import card_container
 from registro_gastos.components.modals import modal_overlay, modal_header
@@ -9,6 +10,8 @@ from registro_gastos.components.feedback import status_message, empty_state
 
 def _card_item(t: Tarjeta) -> rx.Component:
     is_credito = t.tipo == "credito"
+    is_titular = t.tarjeta_principal_id is None
+    
     border_color = rx.cond(is_credito, "border-[#2094f3]", "border-green-500")
     icon_name = rx.cond(is_credito, "credit_card", "account_balance_wallet")
     icon_color = rx.cond(is_credito, "text-[#2094f3]", "text-green-500")
@@ -25,7 +28,10 @@ def _card_item(t: Tarjeta) -> rx.Component:
                     ),
                     rx.spacer(),
                     rx.box(
-                        rx.text(t.tipo.upper(), class_name=f"px-2 py-1 {badge_text_color} text-[10px] font-bold rounded uppercase"),
+                        rx.text(
+                            rx.cond(is_titular, t.tipo.upper(), "EXTENSIÓN"), 
+                            class_name=f"px-2 py-1 {badge_text_color} text-[10px] font-bold rounded uppercase"
+                        ),
                         class_name=badge_bg,
                     ),
                     width="100%",
@@ -62,6 +68,19 @@ def _card_item(t: Tarjeta) -> rx.Component:
                     )
                 ),
                 rx.hstack(
+                    rx.cond(
+                        is_credito & is_titular & (VinculoState.usuarios_vinculados.length() > 0),
+                        rx.button(
+                            rx.hstack(
+                                rx.box("person_add", class_name="material-symbols-outlined text-sm"),
+                                rx.text("Extensión", class_name="text-[10px] font-bold uppercase"),
+                                spacing="1",
+                            ),
+                            on_click=lambda: TarjetaState.toggle_modal_extension(t.id),
+                            variant="soft", size="1", color_scheme="blue"
+                        ),
+                    ),
+                    rx.spacer(),
                     rx.button(
                         rx.box("edit", class_name="material-symbols-outlined text-sm"),
                         on_click=lambda: [TarjetaState.start_edit(t.id), TarjetaState.set_mostrar_formulario(True)],
@@ -81,6 +100,57 @@ def _card_item(t: Tarjeta) -> rx.Component:
             class_name="p-4",
         ),
         class_name=f"border-l-4 {border_color}"
+    )
+
+def _modal_extension() -> rx.Component:
+    return modal_overlay(
+        rx.vstack(
+            modal_header(
+                "Nueva Extensión Familiar",
+                on_close=lambda: TarjetaState.toggle_modal_extension()
+            ),
+            rx.form(
+                rx.vstack(
+                    rx.box(
+                        rx.text("Vas a otorgar una extensión de tu tarjeta a un familiar vinculado. El familiar podrá registrar gastos que verás en tu resumen.", class_name="text-xs text-slate-500 mb-6 bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border border-blue-100 dark:border-blue-800"),
+                    ),
+                    rx.vstack(
+                        rx.text("Seleccionar Familiar", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                        rx.select(
+                            VinculoState.opciones_usuarios_vinculados,
+                            value=TarjetaState.beneficiario_id,
+                            on_change=TarjetaState.set_beneficiario_id,
+                            placeholder="Selecciona un familiar...",
+                            class_name="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] text-sm",
+                        ),
+                        width="100%", spacing="0", align_items="start",
+                    ),
+                    rx.vstack(
+                        rx.text("Nombre de la extensión (alias)", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
+                        rx.el.input(
+                            placeholder="Ej: Visa Extensión Juan",
+                            name="extension_nombre",
+                            value=TarjetaState.extension_nombre,
+                            on_change=TarjetaState.set_extension_nombre,
+                            class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                        ),
+                        width="100%", spacing="0", align_items="start",
+                    ),
+                    status_message(TarjetaState.extension_error, TarjetaState.extension_success),
+                    rx.button(
+                        "Crear Extensión",
+                        type="submit",
+                        class_name="w-full py-4 rounded-xl bg-[#2094f3] text-white font-bold shadow-lg shadow-[#2094f3]/25 mt-6 transition-all active:scale-95",
+                    ),
+                    spacing="0",
+                    width="100%",
+                ),
+                on_submit=TarjetaState.crear_extension,
+            ),
+            width="100%",
+            spacing="0",
+        ),
+        on_close=TarjetaState.toggle_modal_extension
     )
 
 def _tarjeta_form() -> rx.Component:
@@ -302,10 +372,14 @@ def tarjetas_page() -> rx.Component:
             ),
             width="100%",
         ),
-        # Formulario Modal
+        # Modales
         rx.cond(
             TarjetaState.mostrar_formulario,
             _tarjeta_form(),
+        ),
+        rx.cond(
+            TarjetaState.mostrar_modal_extension,
+            _modal_extension(),
         ),
         # Floating Action Button
         rx.button(
@@ -314,5 +388,5 @@ def tarjetas_page() -> rx.Component:
             class_name="fixed bottom-24 right-6 size-14 rounded-full bg-[#2094f3] shadow-lg shadow-[#2094f3]/40 text-white active:scale-95 transition-transform flex items-center justify-center z-20",
         ),
         active_page="tarjetas",
-        on_mount=TarjetaState.load_tarjetas,
+        on_mount=[TarjetaState.load_tarjetas, VinculoState.cargar_vinculos],
     )

@@ -100,7 +100,7 @@ def compartido_page() -> rx.Component:
                             # Filtros de gastos compartidos
                             rx.hstack(
                                 rx.select(
-                                    ["todos"] + [u.id for u in CompartidoState.usuarios_vinculados], # Simplificado
+                                    CompartidoState.opciones_usuarios_filtro,
                                     placeholder="Filtrar por usuario",
                                     value=CompartidoState.usuario_id_filtro,
                                     on_change=CompartidoState.set_usuario_id_filtro,
