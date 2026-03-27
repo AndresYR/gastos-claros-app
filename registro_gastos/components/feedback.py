@@ -16,7 +16,7 @@ def status_message(error_state: rx.Var, success_state: rx.Var) -> rx.Component:
             success_state,
             rx.callout(
                 success_state,
-                icon="check_circle",
+                icon="circle_check",
                 color_scheme="green",
                 class_name="w-full mb-4 animate-in fade-in slide-in-from-top-1",
             ),

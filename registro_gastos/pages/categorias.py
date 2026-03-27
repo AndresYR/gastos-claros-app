@@ -176,11 +176,8 @@ def _categoria_form() -> rx.Component:
                 width="100%",
                 class_name="bg-[#2094f3] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#2094f3]/25 transition-all active:scale-[0.96]",
             ),
-            width="100%",
-            spacing="0",
         ),
-        width="100%",
-        spacing="0",
+        on_close=CategoriaState.toggle_formulario
     )
 
 def categorias_page() -> rx.Component:

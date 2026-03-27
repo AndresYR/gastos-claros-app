@@ -57,7 +57,7 @@ def _gasto_item(g: Gasto) -> rx.Component:
     )
 
 def _mini_card(t: Tarjeta) -> rx.Component:
-    is_selected = GastoFormState.tarjeta_id_form == t.id.to_string()
+    is_selected = GastoFormState.tarjeta_id_form == str(t.id)
     
     return rx.box(
         rx.vstack(
@@ -69,7 +69,7 @@ def _mini_card(t: Tarjeta) -> rx.Component:
                 rx.spacer(),
                 rx.cond(
                     is_selected,
-                    rx.box("check_circle", class_name="material-symbols-outlined text-base"),
+                    rx.box("check", class_name="material-symbols-outlined text-base font-bold text-[#2094f3]"),
                     rx.fragment()
                 ),
                 width="100%",
@@ -87,7 +87,7 @@ def _mini_card(t: Tarjeta) -> rx.Component:
             justify_content="center",
             height="100%",
         ),
-        on_click=lambda: GastoFormState.set_tarjeta_id_form(t.id.to_string()),
+        on_click=lambda: GastoFormState.set_tarjeta_id_form(str(t.id)),
         class_name=rx.cond(
             is_selected,
             "w-28 h-20 p-2.5 rounded-xl bg-[#2094f3] text-white shadow-lg shadow-[#2094f3]/30 shrink-0 cursor-pointer transition-all border-2 border-[#2094f3]",
@@ -183,7 +183,7 @@ def _gasto_form() -> rx.Component:
                             rx.text("Seleccionar Tarjeta", class_name="text-xs font-semibold text-slate-500 mb-1 mt-4"),
                             rx.box(
                                 rx.hstack(
-                                    rx.foreach(GastoState.tarjetas_filtradas, _mini_card),
+                                    rx.foreach(GastoFormState.tarjetas_filtradas, _mini_card),
                                     spacing="3",
                                     padding_bottom="2",
                                 ),

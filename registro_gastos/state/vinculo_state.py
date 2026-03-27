@@ -23,6 +23,9 @@ class VinculoState(rx.State):
     error_invitacion: str = ""
     exito_invitacion: str = ""
 
+    def set_email_invitado(self, value: str):
+        self.email_invitado = value
+
     @rx.var
     def opciones_usuarios_vinculados(self) -> list[str]:
         """Retorna la lista de familiares vinculados en formato 'ID|Nombre'."""

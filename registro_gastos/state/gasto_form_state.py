@@ -26,6 +26,27 @@ class GastoFormState(rx.State):
     error: str = ""
     success: str = ""
     mostrar_formulario: bool = False
+    tarjetas_filtradas: list[Tarjeta] = []
+
+    def set_monto(self, value: str): self.monto = value
+    def set_fecha(self, value: str): self.fecha = value
+    def set_descripcion(self, value: str): self.descripcion = value
+    
+    async def set_forma_pago(self, value: str):
+        self.forma_pago = value
+        await self.actualizar_tarjetas_filtradas()
+
+    def set_cantidad_cuotas(self, value: str): self.cantidad_cuotas = value
+    def set_categoria_option(self, value: str): self.categoria_option = value
+    def set_tarjeta_id_form(self, value: str): self.tarjeta_id_form = value
+
+    async def actualizar_tarjetas_filtradas(self):
+        from .gasto_state import GastoState
+        parent = await self.get_state(GastoState)
+        if not isinstance(parent.tarjetas, list):
+            self.tarjetas_filtradas = []
+        else:
+            self.tarjetas_filtradas = [t for t in parent.tarjetas if t.tipo == self.forma_pago]
 
     def toggle_formulario(self):
         self.mostrar_formulario = not self.mostrar_formulario

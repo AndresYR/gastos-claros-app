@@ -33,14 +33,6 @@ class GastoState(rx.State):
         self.error = ""
         self.success = ""
 
-    @rx.var
-    def tarjetas_filtradas(self) -> list[Tarjeta]:
-        # Para el formulario de gastos, filtramos por el tipo de pago seleccionado
-        from .gasto_form_state import GastoFormState
-        form = self.get_state(GastoFormState)
-        if not isinstance(self.tarjetas, list): return []
-        return [t for t in self.tarjetas if t.tipo == form.forma_pago]
-
     async def load_page_data(self) -> Any:
         """Carga inicial consolidada de la página de gastos."""
         return [
@@ -79,6 +71,12 @@ class GastoState(rx.State):
                 ).all()
             )
         self.tarjetas_options = [str(t.id) for t in self.tarjetas]
+        
+        # Sincronizar las tarjetas filtradas en el formulario
+        from .gasto_form_state import GastoFormState
+        form = await self.get_state(GastoFormState)
+        await form.actualizar_tarjetas_filtradas()
+        
         return None
 
     async def load_recientes(self) -> Any:
