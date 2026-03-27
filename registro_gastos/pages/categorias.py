@@ -56,30 +56,31 @@ def _categoria_form() -> rx.Component:
                 rx.cond(CategoriaState.categoria_id_editando, "Editar Categoría", "Nueva Categoría"),
                 on_close=CategoriaState.toggle_formulario
             ),
-            rx.vstack(
-                # Preview Section
-                rx.center(
-                    rx.vstack(
-                        rx.box(
-                            rx.cond(
-                                CategoriaState.icono,
-                                rx.text(CategoriaState.icono, class_name="text-4xl"),
-                                rx.box("category", class_name="material-symbols-outlined text-4xl text-slate-400"),
-                            ),
-                            class_name="flex h-20 w-20 items-center justify-center rounded-full transition-all duration-300 shadow-inner",
-                            style={"background_color": f"{CategoriaState.color}25", "border": f"2px solid {CategoriaState.color}"},
+            # Preview Section - More space from header
+            rx.center(
+                rx.vstack(
+                    rx.box(
+                        rx.cond(
+                            CategoriaState.icono,
+                            rx.text(CategoriaState.icono, class_name="text-4xl"),
+                            rx.box("category", class_name="material-symbols-outlined text-4xl text-slate-400"),
                         ),
-                        rx.text(
-                            rx.cond(CategoriaState.nombre, CategoriaState.nombre, "Vista previa"),
-                            class_name="text-sm font-bold text-slate-600 dark:text-slate-400 mt-2"
-                        ),
-                        align_items="center",
-                        class_name="mb-8"
+                        class_name="flex h-20 w-20 items-center justify-center rounded-full transition-all duration-300 shadow-inner",
+                        style={"background_color": f"{CategoriaState.color}25", "border": f"2px solid {CategoriaState.color}"},
                     ),
-                    width="100%",
+                    rx.text(
+                        rx.cond(CategoriaState.nombre, CategoriaState.nombre, "Vista previa"),
+                        class_name="text-sm font-bold text-slate-600 dark:text-slate-400 mt-2"
+                    ),
+                    align_items="center",
+                    class_name="mb-8 mt-2"
                 ),
-                
-                # Form Fields
+                width="100%",
+            ),
+            
+            # Form Content - Spaced properly
+            rx.vstack(
+                # Field: Name
                 rx.vstack(
                     rx.text("Nombre de la categoría", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
                     rx.el.input(
@@ -89,11 +90,12 @@ def _categoria_form() -> rx.Component:
                         class_name="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
                     ),
                     width="100%", spacing="0", align_items="start",
-                    class_name="mb-6"
                 ),
+                
+                # Fields: Icon & Color (Fixed Grid)
                 rx.grid(
                     rx.vstack(
-                        rx.text("Icono (Emoji)", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
+                        rx.text("Icono", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
                         rx.popover.root(
                             rx.popover.trigger(
                                 rx.button(
@@ -123,24 +125,24 @@ def _categoria_form() -> rx.Component:
                             open=CategoriaState.selector_emoji_abierto,
                             on_open_change=CategoriaState.set_selector_emoji_abierto,
                         ),
-                        spacing="0", align_items="start",
+                        spacing="0", align_items="start", width="100%",
                     ),
                     rx.vstack(
-                        rx.text("Personalizar", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
+                        rx.text("Color", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
                         rx.el.input(
                             type="color",
                             value=CategoriaState.color,
                             on_change=CategoriaState.set_color,
-                            class_name="w-full h-[52px] p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer",
+                            class_name="w-full h-[52px] p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer overflow-hidden",
                         ),
-                        spacing="0", align_items="start",
+                        spacing="0", align_items="start", width="100%",
                     ),
-                    columns="2", spacing="4", width="100%", class_name="mb-6",
+                    columns="2", spacing="4", width="100%", class_name="mt-6",
                 ),
                 
-                # Color Palette Grid
+                # Field: Palette
                 rx.vstack(
-                    rx.text("Paleta sugerida", class_name="text-xs font-semibold text-slate-500 mb-3 ml-1"),
+                    rx.text("Paleta sugerida", class_name="text-xs font-semibold text-slate-500 mt-6 mb-3 ml-1"),
                     rx.flex(
                         rx.foreach(
                             CategoriaState.colores_preset,
@@ -160,20 +162,19 @@ def _categoria_form() -> rx.Component:
                     ),
                     width="100%",
                     align_items="start",
-                    class_name="mb-8"
                 ),
 
+                # Action Button
                 rx.button(
                     rx.cond(CategoriaState.categoria_id_editando, "Actualizar", "Guardar Categoría"),
                     on_click=CategoriaState.save,
-                    class_name="w-full bg-[#2094f3] text-white font-bold py-4.5 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-4 transition-all active:scale-[0.98]",
+                    class_name="w-full bg-[#2094f3] text-white font-bold py-4.5 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-10 transition-all active:scale-[0.98]",
                 ),
                 width="100%",
                 spacing="0",
             ),
             width="100%",
             spacing="0",
-            class_name="px-2"
         ),
         on_close=CategoriaState.toggle_formulario
     )
