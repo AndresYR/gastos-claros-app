@@ -51,132 +51,136 @@ def _categoria_card(c: Categoria) -> rx.Component:
 
 def _categoria_form() -> rx.Component:
     return modal_overlay(
-        rx.vstack(
-            modal_header(
-                rx.cond(CategoriaState.categoria_id_editando, "Editar Categoría", "Nueva Categoría"),
-                on_close=CategoriaState.toggle_formulario
-            ),
-            # Preview Section - More space from header
-            rx.center(
-                rx.vstack(
-                    rx.box(
-                        rx.cond(
-                            CategoriaState.icono,
-                            rx.text(CategoriaState.icono, class_name="text-4xl"),
-                            rx.box("category", class_name="material-symbols-outlined text-4xl text-slate-400"),
-                        ),
-                        class_name="flex h-20 w-20 items-center justify-center rounded-full transition-all duration-300 shadow-inner",
-                        style={"background_color": f"{CategoriaState.color}25", "border": f"2px solid {CategoriaState.color}"},
+        # Modal Title
+        modal_header(
+            rx.cond(CategoriaState.categoria_id_editando, "Editar Categoría", "Nueva Categoría"),
+            on_close=CategoriaState.toggle_formulario
+        ),
+        
+        # Preview Circle
+        rx.center(
+            rx.vstack(
+                rx.box(
+                    rx.cond(
+                        CategoriaState.icono,
+                        rx.text(CategoriaState.icono, class_name="text-4xl"),
+                        rx.box("category", class_name="material-symbols-outlined text-4xl text-slate-400"),
                     ),
-                    rx.text(
-                        rx.cond(CategoriaState.nombre, CategoriaState.nombre, "Vista previa"),
-                        class_name="text-sm font-bold text-slate-600 dark:text-slate-400 mt-2"
-                    ),
-                    align_items="center",
-                    class_name="mb-8 mt-2"
+                    class_name="flex h-24 w-24 items-center justify-center rounded-full transition-all duration-300 shadow-inner",
+                    style={"background_color": f"{CategoriaState.color}25", "border": f"2px solid {CategoriaState.color}"},
                 ),
-                width="100%",
+                rx.text(
+                    rx.cond(CategoriaState.nombre, CategoriaState.nombre, "Vista previa"),
+                    class_name="text-sm font-bold text-slate-600 dark:text-slate-400 mt-2"
+                ),
+                align_items="center",
+                class_name="mb-8 mt-4"
+            ),
+            width="100%",
+        ),
+        
+        # Form Content
+        rx.vstack(
+            # Category Name
+            rx.vstack(
+                rx.text("Nombre de la categoría", class_name="text-xs font-semibold text-slate-500 mb-2"),
+                rx.el.input(
+                    placeholder="Ej: Netflix, Gym...",
+                    value=CategoriaState.nombre,
+                    on_change=CategoriaState.set_nombre,
+                    class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                ),
+                width="100%", spacing="0", align_items="start",
+                class_name="mb-6"
             ),
             
-            # Form Content - Spaced properly
-            rx.vstack(
-                # Field: Name
+            # Row: Icon & Color
+            rx.hstack(
                 rx.vstack(
-                    rx.text("Nombre de la categoría", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
+                    rx.text("Icono", class_name="text-xs font-semibold text-slate-500 mb-2"),
+                    rx.popover.root(
+                        rx.popover.trigger(
+                            rx.button(
+                                rx.cond(
+                                    CategoriaState.icono,
+                                    rx.text(CategoriaState.icono, class_name="text-2xl"),
+                                    rx.box("add_reaction", class_name="material-symbols-outlined text-slate-400 text-2xl"),
+                                ),
+                                variant="ghost",
+                                width="100%",
+                                height="52px",
+                                class_name="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-all flex items-center justify-center",
+                            ),
+                        ),
+                        rx.popover.content(
+                            rx.box(
+                                emoji_picker(
+                                    on_emoji_click=CategoriaState.seleccionar_emoji,
+                                    theme="auto",
+                                    width="100%",
+                                    height="350px",
+                                ),
+                                class_name="p-0 border-none",
+                            ),
+                            align="center",
+                            side="bottom",
+                            class_name="bg-transparent border-none shadow-none p-0",
+                        ),
+                        open=CategoriaState.selector_emoji_abierto,
+                        on_open_change=CategoriaState.set_selector_emoji_abierto,
+                    ),
+                    spacing="0", align_items="start", width="100%",
+                ),
+                rx.vstack(
+                    rx.text("Color", class_name="text-xs font-semibold text-slate-500 mb-2"),
                     rx.el.input(
-                        placeholder="Ej: Netflix, Gym...",
-                        value=CategoriaState.nombre,
-                        on_change=CategoriaState.set_nombre,
-                        class_name="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                        type="color",
+                        value=CategoriaState.color,
+                        on_change=CategoriaState.set_color,
+                        class_name="w-full h-[52px] p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer overflow-hidden",
                     ),
-                    width="100%", spacing="0", align_items="start",
+                    spacing="0", align_items="start", width="100%",
                 ),
-                
-                # Fields: Icon & Color (Fixed Grid)
-                rx.grid(
-                    rx.vstack(
-                        rx.text("Icono", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
-                        rx.popover.root(
-                            rx.popover.trigger(
-                                rx.button(
-                                    rx.cond(
-                                        CategoriaState.icono,
-                                        rx.text(CategoriaState.icono, class_name="text-2xl"),
-                                        rx.box("add_reaction", class_name="material-symbols-outlined text-slate-400 text-2xl"),
-                                    ),
-                                    variant="ghost",
-                                    class_name="w-full h-[52px] flex items-center justify-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-all",
-                                ),
-                            ),
-                            rx.popover.content(
-                                rx.box(
-                                    emoji_picker(
-                                        on_emoji_click=CategoriaState.seleccionar_emoji,
-                                        theme="auto",
-                                        width="100%",
-                                        height="350px",
-                                    ),
-                                    class_name="p-0 border-none",
-                                ),
-                                align="center",
-                                side="bottom",
-                                class_name="bg-transparent border-none shadow-none p-0",
-                            ),
-                            open=CategoriaState.selector_emoji_abierto,
-                            on_open_change=CategoriaState.set_selector_emoji_abierto,
-                        ),
-                        spacing="0", align_items="start", width="100%",
+                spacing="4", width="100%", class_name="mb-6",
+            ),
+            
+            # Palette
+            rx.vstack(
+                rx.text("Paleta sugerida", class_name="text-xs font-semibold text-slate-500 mb-3"),
+                rx.flex(
+                    rx.foreach(
+                        CategoriaState.colores_preset,
+                        lambda c: rx.box(
+                            on_click=lambda: CategoriaState.set_color(c),
+                            class_name="h-8 w-8 rounded-full cursor-pointer transition-all hover:scale-110 active:scale-90",
+                            style={
+                                "background_color": c,
+                                "border": rx.cond(CategoriaState.color == c, "2px solid white", "none"),
+                                "box_shadow": rx.cond(CategoriaState.color == c, "0 0 0 2px #2094f3", "none")
+                            },
+                        )
                     ),
-                    rx.vstack(
-                        rx.text("Color", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
-                        rx.el.input(
-                            type="color",
-                            value=CategoriaState.color,
-                            on_change=CategoriaState.set_color,
-                            class_name="w-full h-[52px] p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer overflow-hidden",
-                        ),
-                        spacing="0", align_items="start", width="100%",
-                    ),
-                    columns="2", spacing="4", width="100%", class_name="mt-6",
-                ),
-                
-                # Field: Palette
-                rx.vstack(
-                    rx.text("Paleta sugerida", class_name="text-xs font-semibold text-slate-500 mt-6 mb-3 ml-1"),
-                    rx.flex(
-                        rx.foreach(
-                            CategoriaState.colores_preset,
-                            lambda c: rx.box(
-                                on_click=lambda: CategoriaState.set_color(c),
-                                class_name="h-9 w-9 rounded-full cursor-pointer transition-all hover:scale-110 active:scale-90",
-                                style={
-                                    "background_color": c,
-                                    "border": rx.cond(CategoriaState.color == c, "2px solid white", "none"),
-                                    "box_shadow": rx.cond(CategoriaState.color == c, "0 0 0 2px #2094f3", "none")
-                                },
-                            )
-                        ),
-                        wrap="wrap",
-                        spacing="3",
-                        justify_content="center",
-                    ),
-                    width="100%",
-                    align_items="start",
-                ),
-
-                # Action Button
-                rx.button(
-                    rx.cond(CategoriaState.categoria_id_editando, "Actualizar", "Guardar Categoría"),
-                    on_click=CategoriaState.save,
-                    class_name="w-full bg-[#2094f3] text-white font-bold py-4.5 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-10 transition-all active:scale-[0.98]",
+                    wrap="wrap",
+                    spacing="3",
+                    justify_content="center",
                 ),
                 width="100%",
-                spacing="0",
+                align_items="start",
+                class_name="mb-10"
+            ),
+
+            # Save Button
+            rx.button(
+                rx.cond(CategoriaState.categoria_id_editando, "Actualizar", "Guardar Categoría"),
+                on_click=CategoriaState.save,
+                width="100%",
+                class_name="bg-[#2094f3] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#2094f3]/25 transition-all active:scale-[0.96]",
             ),
             width="100%",
             spacing="0",
         ),
-        on_close=CategoriaState.toggle_formulario
+        width="100%",
+        spacing="0",
     )
 
 def categorias_page() -> rx.Component:
