@@ -12,6 +12,10 @@ from .pages.registro import registro_page
 from .pages.reporte_mensual import reporte_mensual_page
 from .pages.tarjetas import tarjetas_page
 from .state.auth_state import AuthState
+from .seed import seed_categorias
+
+# Inicializar categorías predefinidas
+seed_categorias()
 
 
 class State(rx.State):

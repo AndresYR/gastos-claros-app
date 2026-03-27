@@ -50,10 +50,6 @@ class GastoState(rx.State):
         ]
 
     async def load_categorias(self) -> Any:
-        # El seed solo debería correr si no hay categorías predefinidas
-        # Por ahora lo dejamos pero con una comprobación mínima en seed.py
-        seed_categorias()
-
         auth = await self.get_state(AuthState)
         if not auth.user_id: return rx.redirect("/login")
 
