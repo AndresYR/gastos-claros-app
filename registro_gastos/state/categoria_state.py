@@ -26,11 +26,19 @@ class CategoriaState(rx.State):
     success: str = ""
 
     mostrar_formulario: bool = False
+    selector_emoji_abierto: bool = False
 
     def set_nombre(self, value: str): self.nombre = value
     def set_icono(self, value: str): self.icono = value
     def set_color(self, value: str): self.color = value
     def set_mostrar_formulario(self, value: bool): self.mostrar_formulario = value
+    
+    def set_selector_emoji_abierto(self, value: bool):
+        self.selector_emoji_abierto = value
+
+    def seleccionar_emoji(self, emoji: str):
+        self.icono = emoji
+        self.selector_emoji_abierto = False
 
     def toggle_formulario(self):
         self.mostrar_formulario = not self.mostrar_formulario
@@ -46,14 +54,13 @@ class CategoriaState(rx.State):
         self.nombre = ""
         self.icono = ""
         self.color = "#757575"
+        self.selector_emoji_abierto = False
 
     def _parse_int(self, value: str) -> int:
         return int((value or "").strip())
 
     async def load_categorias(self) -> Any:
         self._clear_messages()
-
-        seed_categorias()
 
         auth = await self.get_state(AuthState)
         user_id = auth.user_id

@@ -5,6 +5,7 @@ from registro_gastos.components.layout import base_layout
 from registro_gastos.components.cards import card_container
 from registro_gastos.components.modals import modal_overlay, modal_header
 from registro_gastos.components.feedback import status_message
+from registro_gastos.components.emoji_picker import emoji_picker
 
 def _categoria_card(c: Categoria) -> rx.Component:
     return card_container(
@@ -69,11 +70,34 @@ def _categoria_form() -> rx.Component:
                 rx.grid(
                     rx.vstack(
                         rx.text("Icono (Emoji)", class_name="text-xs font-semibold text-slate-500 mb-1"),
-                        rx.el.input(
-                            placeholder="✨",
-                            value=CategoriaState.icono,
-                            on_change=CategoriaState.set_icono,
-                            class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-center text-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                        rx.popover.root(
+                            rx.popover.trigger(
+                                rx.button(
+                                    rx.cond(
+                                        CategoriaState.icono,
+                                        rx.text(CategoriaState.icono, class_name="text-2xl"),
+                                        rx.box("add_reaction", class_name="material-symbols-outlined text-slate-400 text-2xl"),
+                                    ),
+                                    variant="ghost",
+                                    class_name="w-full h-[46px] flex items-center justify-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-all",
+                                ),
+                            ),
+                            rx.popover.content(
+                                rx.box(
+                                    emoji_picker(
+                                        on_emoji_click=CategoriaState.seleccionar_emoji,
+                                        theme="auto",
+                                        width="100%",
+                                        height="350px",
+                                    ),
+                                    class_name="p-0 border-none",
+                                ),
+                                align="center",
+                                side="bottom",
+                                class_name="bg-transparent border-none shadow-none p-0",
+                            ),
+                            open=CategoriaState.selector_emoji_abierto,
+                            on_open_change=CategoriaState.set_selector_emoji_abierto,
                         ),
                         spacing="0", align_items="start",
                     ),
