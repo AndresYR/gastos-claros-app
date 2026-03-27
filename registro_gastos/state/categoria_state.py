@@ -200,6 +200,7 @@ class CategoriaState(rx.State):
                 self.success = "Categoría actualizada"
 
         self._reset_form()
+        self.mostrar_formulario = False
         return await self.load_categorias()
 
     async def delete(self, categoria_id: int) -> Any:

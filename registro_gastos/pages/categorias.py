@@ -74,25 +74,26 @@ def _categoria_form() -> rx.Component:
                             class_name="text-sm font-bold text-slate-600 dark:text-slate-400 mt-2"
                         ),
                         align_items="center",
-                        class_name="mb-6"
+                        class_name="mb-8"
                     ),
                     width="100%",
                 ),
                 
                 # Form Fields
                 rx.vstack(
-                    rx.text("Nombre de la categoría", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                    rx.text("Nombre de la categoría", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
                     rx.el.input(
                         placeholder="Ej: Netflix, Gym...",
                         value=CategoriaState.nombre,
                         on_change=CategoriaState.set_nombre,
-                        class_name="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
+                        class_name="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-[#2094f3] focus:border-transparent outline-none transition-all text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400",
                     ),
                     width="100%", spacing="0", align_items="start",
+                    class_name="mb-6"
                 ),
                 rx.grid(
                     rx.vstack(
-                        rx.text("Icono (Emoji)", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                        rx.text("Icono (Emoji)", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
                         rx.popover.root(
                             rx.popover.trigger(
                                 rx.button(
@@ -102,7 +103,7 @@ def _categoria_form() -> rx.Component:
                                         rx.box("add_reaction", class_name="material-symbols-outlined text-slate-400 text-2xl"),
                                     ),
                                     variant="ghost",
-                                    class_name="w-full h-[46px] flex items-center justify-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-all",
+                                    class_name="w-full h-[52px] flex items-center justify-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-all",
                                 ),
                             ),
                             rx.popover.content(
@@ -125,27 +126,27 @@ def _categoria_form() -> rx.Component:
                         spacing="0", align_items="start",
                     ),
                     rx.vstack(
-                        rx.text("Personalizar", class_name="text-xs font-semibold text-slate-500 mb-1"),
+                        rx.text("Personalizar", class_name="text-xs font-semibold text-slate-500 mb-2 ml-1"),
                         rx.el.input(
                             type="color",
                             value=CategoriaState.color,
                             on_change=CategoriaState.set_color,
-                            class_name="w-full h-[46px] p-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer",
+                            class_name="w-full h-[52px] p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer",
                         ),
                         spacing="0", align_items="start",
                     ),
-                    columns="2", spacing="3", width="100%", class_name="mt-4",
+                    columns="2", spacing="4", width="100%", class_name="mb-6",
                 ),
                 
                 # Color Palette Grid
                 rx.vstack(
-                    rx.text("Paleta sugerida", class_name="text-xs font-semibold text-slate-500 mt-4 mb-2"),
+                    rx.text("Paleta sugerida", class_name="text-xs font-semibold text-slate-500 mb-3 ml-1"),
                     rx.flex(
                         rx.foreach(
                             CategoriaState.colores_preset,
                             lambda c: rx.box(
                                 on_click=lambda: CategoriaState.set_color(c),
-                                class_name="h-8 w-8 rounded-full cursor-pointer transition-all hover:scale-110 active:scale-90",
+                                class_name="h-9 w-9 rounded-full cursor-pointer transition-all hover:scale-110 active:scale-90",
                                 style={
                                     "background_color": c,
                                     "border": rx.cond(CategoriaState.color == c, "2px solid white", "none"),
@@ -154,23 +155,25 @@ def _categoria_form() -> rx.Component:
                             )
                         ),
                         wrap="wrap",
-                        spacing="2",
+                        spacing="3",
                         justify_content="center",
                     ),
                     width="100%",
                     align_items="start",
+                    class_name="mb-8"
                 ),
 
                 rx.button(
                     rx.cond(CategoriaState.categoria_id_editando, "Actualizar", "Guardar Categoría"),
                     on_click=CategoriaState.save,
-                    class_name="w-full bg-[#2094f3] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-8 transition-all active:scale-95",
+                    class_name="w-full bg-[#2094f3] text-white font-bold py-4.5 rounded-xl shadow-lg shadow-[#2094f3]/25 mt-4 transition-all active:scale-[0.98]",
                 ),
                 width="100%",
                 spacing="0",
             ),
             width="100%",
             spacing="0",
+            class_name="px-2"
         ),
         on_close=CategoriaState.toggle_formulario
     )
