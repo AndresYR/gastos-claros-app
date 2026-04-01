@@ -11,6 +11,7 @@ from sqlmodel import select
 from registro_gastos.models.categoria import Categoria
 from registro_gastos.models.gasto import Gasto
 from registro_gastos.models.tarjeta import Tarjeta
+from registro_gastos.models.cuota import Cuota
 from registro_gastos.state.auth_state import AuthState
 
 
@@ -20,6 +21,18 @@ class ReporteMensualState(rx.State):
 
     total_gastado: str = "0.00"
     cantidad_gastos: int = 0
+
+    # Cuotas - Resumen de cuotas
+    cuotas_pagadas_mes: int = 0
+    cuotas_pendientes: int = 0
+
+    @rx.var
+    def cuotas_pagadas_mes_str(self) -> str:
+        return str(self.cuotas_pagadas_mes)
+
+    @rx.var
+    def cuotas_pendientes_str(self) -> str:
+        return str(self.cuotas_pendientes)
 
     # Cambiamos a lista de tuplas para facilitar el acceso en el frontend (item[0], item[1])
     por_categoria: list[list[str]] = []
@@ -33,8 +46,18 @@ class ReporteMensualState(rx.State):
         if not self.mes or not self.anio:
             return ""
         meses = [
-            "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+            "Enero",
+            "Febrero",
+            "Marzo",
+            "Abril",
+            "Mayo",
+            "Junio",
+            "Julio",
+            "Agosto",
+            "Septiembre",
+            "Octubre",
+            "Noviembre",
+            "Diciembre",
         ]
         try:
             m = int(self.mes) - 1
@@ -47,28 +70,30 @@ class ReporteMensualState(rx.State):
         segments = []
         accumulated_percentage = 0
         total_circumference = 251.2  # 2 * PI * 40 (radius)
-        
+
         for item in self.por_categoria:
             try:
                 # item[2] is "XX.X%"
                 percentage = float(item[2].replace("%", ""))
                 if percentage <= 0:
                     continue
-                
+
                 segment_length = (percentage / 100) * total_circumference
                 dashoffset = -(accumulated_percentage / 100) * total_circumference
-                
-                segments.append({
-                    "stroke_dasharray": f"{segment_length} {total_circumference}",
-                    "stroke_dashoffset": str(dashoffset),
-                    "color": item[3],
-                    "nombre": item[0],
-                    "porcentaje": item[2]
-                })
+
+                segments.append(
+                    {
+                        "stroke_dasharray": f"{segment_length} {total_circumference}",
+                        "stroke_dashoffset": str(dashoffset),
+                        "color": item[3],
+                        "nombre": item[0],
+                        "porcentaje": item[2],
+                    }
+                )
                 accumulated_percentage += percentage
             except (ValueError, IndexError):
                 continue
-            
+
         return segments
 
     def _clear_error(self) -> None:
@@ -112,7 +137,7 @@ class ReporteMensualState(rx.State):
             self.anio = str(today.year)
         if not self.mes:
             self.mes = str(today.month)
-        
+
         return await self.load_data()
 
     async def load_data(self) -> Any:
@@ -136,15 +161,14 @@ class ReporteMensualState(rx.State):
             # Total y Cantidad
             stats = session.exec(
                 select(
-                    func.coalesce(func.sum(Gasto.monto), 0.0),
-                    func.count(Gasto.id)
+                    func.coalesce(func.sum(Gasto.monto), 0.0), func.count(Gasto.id)
                 ).where(
                     (Gasto.usuario_id == user_id)
                     & (Gasto.fecha >= start)
                     & (Gasto.fecha < end)
                 )
             ).one()
-            
+
             self.total_gastado = f"{float(stats[0]):.2f}"
             self.cantidad_gastos = int(stats[1])
 
@@ -168,15 +192,19 @@ class ReporteMensualState(rx.State):
 
             total_mensual = float(stats[0])
             self.por_categoria = []
-            for (nombre, icono, color, total_cat) in cat_rows:
+            for nombre, icono, color, total_cat in cat_rows:
                 total_cat_f = float(total_cat)
-                percentage = (total_cat_f / total_mensual * 100) if total_mensual > 0 else 0
-                self.por_categoria.append([
-                    f"{icono} {nombre}",
-                    f"{total_cat_f:.2f}",
-                    f"{percentage:.1f}%",
-                    color
-                ])
+                percentage = (
+                    (total_cat_f / total_mensual * 100) if total_mensual > 0 else 0
+                )
+                self.por_categoria.append(
+                    [
+                        f"{icono} {nombre}",
+                        f"{total_cat_f:.2f}",
+                        f"{percentage:.1f}%",
+                        color,
+                    ]
+                )
 
             # Por Forma de Pago
             fp_rows = session.exec(
@@ -215,5 +243,34 @@ class ReporteMensualState(rx.State):
                 [f"{nombre} ({banco})", f"{float(total_t):.2f}"]
                 for (nombre, banco, total_t) in tarjeta_rows
             ]
+
+            # Resumen de Cuotas
+            # Usar JOIN directo en lugar de subqueries para mayor confiabilidad
+
+            # Cuotas pagadas este mes (fecha_vencimiento del mes actual está pagada)
+            cuotas_pagadas = session.exec(
+                select(func.count(Cuota.id))
+                .join(Gasto, Gasto.id == Cuota.gasto_id)
+                .where(
+                    (Gasto.usuario_id == user_id)
+                    & (func.extract("year", Cuota.fecha_vencimiento) == year)
+                    & (func.extract("month", Cuota.fecha_vencimiento) == month)
+                    & (Cuota.pagada == True)
+                )
+            ).one()
+            self.cuotas_pagadas_mes = int(cuotas_pagadas or 0)
+
+            # Cuotas pendientes totales (todas las cuotas futuras sin pagar)
+            today = date.today()
+            cuotas_pendientes = session.exec(
+                select(func.count(Cuota.id))
+                .join(Gasto, Gasto.id == Cuota.gasto_id)
+                .where(
+                    (Gasto.usuario_id == user_id)
+                    & (Cuota.fecha_vencimiento >= today)
+                    & (Cuota.pagada == False)
+                )
+            ).one()
+            self.cuotas_pendientes = int(cuotas_pendientes or 0)
 
         return None

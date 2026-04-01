@@ -13,12 +13,12 @@ Este archivo contiene el seguimiento de las tareas faltantes para completar el M
 *   [x] **Gestión de Vínculos:** Lista de usuarios con los que comparto finanzas.
 
 ### 2. 📊 Fase 8: Reporte Mensual (Día 8-9)
-*   [ ] **Completar `reporte_mensual.py`:**
-    *   [ ] Gráfico/Resumen por forma de pago (Efectivo vs Débito vs Crédito).
-    *   [ ] Desglose por Tarjeta de Crédito.
-    *   [ ] Top de categorías con mayor gasto (Gráfico de torta/barras).
-    *   [ ] Resumen de cuotas: Pagadas este mes vs. Pendientes totales.
-    *   [ ] Filtro por mes/año.
+*   [x] **Completar `reporte_mensual.py`:**
+    *   [x] Gráfico/Resumen por forma de pago (Efectivo vs Débito vs Crédito).
+    *   [x] Desglose por Tarjeta de Crédito.
+    *   [x] Top de categorías con mayor gasto (Gráfico de torta/barras).
+    *   [x] Resumen de cuotas: Pagadas este mes vs. Pendientes totales.
+    *   [x] Filtro por mes/año.
 
 ### 3. ✨ Fase 9: UI/UX y Pulido (Día 9-10)
 *   [ ] **Feedback Visual:** Implementar Notificaciones Toast (éxito/error) consistentes en todos los formularios (Tarjetas, Categorías, Gastos).
