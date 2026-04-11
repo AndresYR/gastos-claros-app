@@ -238,6 +238,18 @@ SUPABASE_ANON_KEY=
  ALTER TABLE categoria ENABLE ROW LEVEL SECURITY;
  ```
 
+### Seguridad RLS (fuente de verdad en repo)
+
+- Migración versionada: `alembic/versions/f2b3c4d5e6f7_enable_rls_public_tables.py`
+- Runbook y límites: `docs/security/supabase-rls.md`
+
+**Boundary importante:** este cambio está orientado a proteger Supabase Data API (PostgREST) con RLS.
+No implica hardening total del backend Reflex si usa conexión directa `DATABASE_URL` con roles que puedan bypass RLS.
+
+`FORCE ROW LEVEL SECURITY` queda deshabilitado por defecto hasta validar rol backend sin `BYPASSRLS` y compatibilidad operativa.
+
+**Deuda futura priorizada:** el hardening del backend directo a Postgres queda documentado para una etapa posterior bajo el cambio sugerido `harden-direct-postgres-backend-access`. No bloquea el MVP actual, pero debe encararse antes de una beta amplia o una app móvil pública.
+
 ### Estructura de Carpetas Esperada
 ```
 proyecto/
