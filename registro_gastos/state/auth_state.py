@@ -4,6 +4,11 @@ from typing import Any
 
 import reflex as rx
 
+from registro_gastos.services.critical_flow import (
+    CriticalFlowError,
+    signup_with_client,
+    validate_signup_form,
+)
 from registro_gastos.supabase_client import get_supabase_client
 
 
@@ -102,34 +107,23 @@ class AuthState(rx.State):
     async def signup(self, form_data: dict[str, Any]) -> Any:
         self._clear_error()
 
-        nombre = str(form_data.get("nombre", "")).strip()
-        email = str(form_data.get("email", "")).strip()
-        password = str(form_data.get("password", "")).strip()
-
-        if not nombre or not email or not password:
-            self._set_error("Nombre, email y contraseña son obligatorios")
-            return rx.noop()
-
         supabase = get_supabase_client()
 
         try:
-            response = supabase.auth.sign_up(
-                {
-                    "email": email,
-                    "password": password,
-                    "options": {"data": {"nombre": nombre}},
-                }
-            )
-            session = getattr(response, "session", None)
+            payload = validate_signup_form(form_data)
+            result = signup_with_client(supabase.auth, payload)
 
-            if session:
-                self.access_token = getattr(session, "access_token", "") or ""
-                self.refresh_token = getattr(session, "refresh_token", "") or ""
-                self.user_email = email
+            if not result.needs_login:
+                self.access_token = result.access_token
+                self.refresh_token = result.refresh_token
+                self.user_email = payload.email
                 await self.load_user()
                 return rx.redirect("/")
 
             return rx.redirect("/login")
+        except CriticalFlowError as error:
+            self._set_error(str(error))
+            return rx.noop()
         except Exception:
             self._set_error("No se pudo registrar el usuario")
             return rx.noop()

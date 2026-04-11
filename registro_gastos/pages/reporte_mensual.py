@@ -2,6 +2,7 @@ import reflex as rx
 from registro_gastos.state.reporte_mensual_state import ReporteMensualState
 from registro_gastos.components.layout import base_layout
 from registro_gastos.components.cards import card_container, stat_card
+from registro_gastos.components.feedback import empty_state, skeleton_block
 
 
 def _report_card(
@@ -77,6 +78,50 @@ def _categoria_pie_chart() -> rx.Component:
     )
 
 
+def _report_card_skeleton() -> rx.Component:
+    return card_container(
+        rx.hstack(
+            skeleton_block(class_name="size-10 rounded-full"),
+            rx.vstack(
+                skeleton_block(class_name="h-3 w-20"),
+                skeleton_block(class_name="h-5 w-24"),
+                spacing="2",
+                align_items="start",
+            ),
+            spacing="3",
+            align_items="center",
+        ),
+        class_name="p-4",
+    )
+
+
+def _report_list_skeleton(rows: int = 3, show_chart: bool = False) -> rx.Component:
+    return card_container(
+        rx.vstack(
+            rx.cond(
+                show_chart,
+                skeleton_block(class_name="h-48 w-full rounded-xl mb-4"),
+            ),
+            rx.vstack(
+                skeleton_block(class_name="h-4 w-full"),
+                skeleton_block(class_name="h-4 w-5/6"),
+                skeleton_block(class_name="h-4 w-2/3"),
+                spacing="3",
+                width="100%",
+            )
+            if rows == 3
+            else rx.vstack(
+                *[skeleton_block(class_name="h-4 w-full") for _ in range(rows)],
+                spacing="3",
+                width="100%",
+            ),
+            spacing="0",
+            width="100%",
+        ),
+        class_name="mx-4 p-4",
+    )
+
+
 def reporte_mensual_page() -> rx.Component:
     return base_layout(
         # Header
@@ -128,17 +173,25 @@ def reporte_mensual_page() -> rx.Component:
             rx.vstack(
                 # Resumen General
                 rx.grid(
-                    _report_card(
-                        "Total Gastado",
-                        rx.text("$", ReporteMensualState.total_gastado),
-                        "payments",
-                        "text-red-500",
+                    rx.cond(
+                        ReporteMensualState.is_loading,
+                        _report_card_skeleton(),
+                        _report_card(
+                            "Total Gastado",
+                            rx.text("$", ReporteMensualState.total_gastado),
+                            "payments",
+                            "text-red-500",
+                        ),
                     ),
-                    _report_card(
-                        "Cant. Gastos",
-                        rx.text(ReporteMensualState.cantidad_gastos),
-                        "receipt_long",
-                        "text-[#2094f3]",
+                    rx.cond(
+                        ReporteMensualState.is_loading,
+                        _report_card_skeleton(),
+                        _report_card(
+                            "Cant. Gastos",
+                            rx.text(ReporteMensualState.cantidad_gastos),
+                            "receipt_long",
+                            "text-[#2094f3]",
+                        ),
                     ),
                     columns="1",
                     spacing="3",
@@ -179,29 +232,37 @@ def reporte_mensual_page() -> rx.Component:
                         "POR FORMA DE PAGO",
                         class_name="text-slate-400 text-[10px] font-bold tracking-widest px-4 mt-6",
                     ),
-                    card_container(
-                        rx.vstack(
-                            rx.foreach(
+                    rx.cond(
+                        ReporteMensualState.is_loading,
+                        _report_list_skeleton(),
+                        card_container(
+                            rx.cond(
                                 ReporteMensualState.por_forma_pago,
-                                lambda item: rx.hstack(
-                                    rx.text(
-                                        item[0],
-                                        class_name="text-sm font-medium text-slate-700 dark:text-slate-300",
+                                rx.vstack(
+                                    rx.foreach(
+                                        ReporteMensualState.por_forma_pago,
+                                        lambda item: rx.hstack(
+                                            rx.text(
+                                                item[0],
+                                                class_name="text-sm font-medium text-slate-700 dark:text-slate-300",
+                                            ),
+                                            rx.spacer(),
+                                            rx.text(
+                                                "$",
+                                                item[1],
+                                                class_name="text-sm font-bold text-slate-900 dark:text-slate-100",
+                                            ),
+                                            width="100%",
+                                            class_name="py-2 border-b border-slate-50 dark:border-slate-800 last:border-0",
+                                        ),
                                     ),
-                                    rx.spacer(),
-                                    rx.text(
-                                        "$",
-                                        item[1],
-                                        class_name="text-sm font-bold text-slate-900 dark:text-slate-100",
-                                    ),
+                                    spacing="0",
                                     width="100%",
-                                    class_name="py-2 border-b border-slate-50 dark:border-slate-800 last:border-0",
                                 ),
+                                empty_state("payments", "Sin movimientos este mes"),
                             ),
-                            spacing="0",
-                            width="100%",
+                            class_name="mx-4 p-4",
                         ),
-                        class_name="mx-4 p-4",
                     ),
                     align_items="start",
                     width="100%",
@@ -212,35 +273,41 @@ def reporte_mensual_page() -> rx.Component:
                         "POR CATEGORÍA",
                         class_name="text-slate-400 text-[10px] font-bold tracking-widest px-4 mt-6",
                     ),
-                    card_container(
-                        rx.vstack(
-                            # Gráfico de torta
-                            _categoria_pie_chart(),
-                            # Lista de categorías
-                            rx.foreach(
+                    rx.cond(
+                        ReporteMensualState.is_loading,
+                        _report_list_skeleton(show_chart=True),
+                        card_container(
+                            rx.cond(
                                 ReporteMensualState.por_categoria,
-                                lambda item: rx.hstack(
-                                    rx.box(
-                                        class_name="w-3 h-3 rounded-full",
-                                        style={"background-color": item[3]},
+                                rx.vstack(
+                                    _categoria_pie_chart(),
+                                    rx.foreach(
+                                        ReporteMensualState.por_categoria,
+                                        lambda item: rx.hstack(
+                                            rx.box(
+                                                class_name="w-3 h-3 rounded-full",
+                                                style={"background-color": item[3]},
+                                            ),
+                                            rx.text(
+                                                item[0],
+                                                class_name="text-sm font-medium text-slate-700 dark:text-slate-300",
+                                            ),
+                                            rx.spacer(),
+                                            rx.text(
+                                                f"{item[1]} ({item[2]})",
+                                                class_name="text-sm font-bold text-slate-900 dark:text-slate-100",
+                                            ),
+                                            width="100%",
+                                            class_name="py-2 border-b border-slate-50 dark:border-slate-800 last:border-0",
+                                        ),
                                     ),
-                                    rx.text(
-                                        item[0],
-                                        class_name="text-sm font-medium text-slate-700 dark:text-slate-300",
-                                    ),
-                                    rx.spacer(),
-                                    rx.text(
-                                        f"{item[1]} ({item[2]})",
-                                        class_name="text-sm font-bold text-slate-900 dark:text-slate-100",
-                                    ),
+                                    spacing="0",
                                     width="100%",
-                                    class_name="py-2 border-b border-slate-50 dark:border-slate-800 last:border-0",
                                 ),
+                                empty_state("pie_chart", "Sin categorías este mes"),
                             ),
-                            spacing="0",
-                            width="100%",
+                            class_name="mx-4 p-4",
                         ),
-                        class_name="mx-4 p-4",
                     ),
                     align_items="start",
                     width="100%",
@@ -251,28 +318,38 @@ def reporte_mensual_page() -> rx.Component:
                         "POR TARJETA",
                         class_name="text-slate-400 text-[10px] font-bold tracking-widest px-4 mt-6",
                     ),
-                    card_container(
-                        rx.vstack(
-                            rx.foreach(
+                    rx.cond(
+                        ReporteMensualState.is_loading,
+                        _report_list_skeleton(),
+                        card_container(
+                            rx.cond(
                                 ReporteMensualState.por_tarjeta,
-                                lambda item: rx.hstack(
-                                    rx.text(
-                                        item[0],
-                                        class_name="text-sm font-medium text-slate-700 dark:text-slate-300",
+                                rx.vstack(
+                                    rx.foreach(
+                                        ReporteMensualState.por_tarjeta,
+                                        lambda item: rx.hstack(
+                                            rx.text(
+                                                item[0],
+                                                class_name="text-sm font-medium text-slate-700 dark:text-slate-300",
+                                            ),
+                                            rx.spacer(),
+                                            rx.text(
+                                                f"${item[1]}",
+                                                class_name="text-sm font-bold text-slate-900 dark:text-slate-100",
+                                            ),
+                                            width="100%",
+                                            class_name="py-2 border-b border-slate-50 dark:border-slate-800 last:border-0",
+                                        ),
                                     ),
-                                    rx.spacer(),
-                                    rx.text(
-                                        f"${item[1]}",
-                                        class_name="text-sm font-bold text-slate-900 dark:text-slate-100",
-                                    ),
+                                    spacing="0",
                                     width="100%",
-                                    class_name="py-2 border-b border-slate-50 dark:border-slate-800 last:border-0",
+                                ),
+                                empty_state(
+                                    "credit_card", "Sin consumos con tarjeta este mes"
                                 ),
                             ),
-                            spacing="0",
-                            width="100%",
+                            class_name="mx-4 p-4",
                         ),
-                        class_name="mx-4 p-4",
                     ),
                     align_items="start",
                     width="100%",

@@ -1,19 +1,27 @@
 from __future__ import annotations
+
 from datetime import date
-from calendar import monthrange
 from typing import Any
+
 import reflex as rx
 from sqlmodel import select
 
-from registro_gastos.models.gasto import Gasto
-from registro_gastos.models.cuota import Cuota
+from registro_gastos.components.toast import toast_success, toast_error
 from registro_gastos.models.categoria import Categoria
-from registro_gastos.models.tarjeta import Tarjeta
+from registro_gastos.models.cuota import Cuota
+from registro_gastos.models.gasto import Gasto
+from registro_gastos.services.critical_flow import (
+    CriticalFlowError,
+    CriticalFlowPermissionError,
+    GastoPayload,
+    save_gasto,
+)
 from registro_gastos.state.auth_state import AuthState
+
 
 class GastoFormState(rx.State):
     """Estado especializado para el formulario de alta y edición de gastos."""
-    
+
     gasto_id_editando: int | None = None
     monto: str = ""
     fecha: str = ""  # YYYY-MM-DD
@@ -22,7 +30,7 @@ class GastoFormState(rx.State):
     cantidad_cuotas: str = "1"
     categoria_option: str = ""
     tarjeta_id_form: str = ""
-    
+
     error: str = ""
     success: str = ""
     mostrar_formulario: bool = False
@@ -34,6 +42,27 @@ class GastoFormState(rx.State):
 
     def set_mostrar_formulario(self, value: bool) -> None:
         self.mostrar_formulario = value
+
+    def set_monto(self, value: str) -> None:
+        self.monto = value
+
+    def set_fecha(self, value: str) -> None:
+        self.fecha = value
+
+    def set_descripcion(self, value: str) -> None:
+        self.descripcion = value
+
+    def set_forma_pago(self, value: str) -> None:
+        self.forma_pago = value
+
+    def set_cantidad_cuotas(self, value: str) -> None:
+        self.cantidad_cuotas = value
+
+    def set_categoria_option(self, value: str) -> None:
+        self.categoria_option = value
+
+    def set_tarjeta_id_form(self, value: str) -> None:
+        self.tarjeta_id_form = value
 
     def _clear_messages(self) -> None:
         self.error = ""
@@ -70,55 +99,31 @@ class GastoFormState(rx.State):
             raise ValueError("empty")
         return self._parse_int(raw.split("|", 1)[0])
 
-    def _add_months(self, base: date, months: int) -> date:
-        month0 = (base.month - 1) + months
-        year = base.year + (month0 // 12)
-        month = (month0 % 12) + 1
-        day = min(base.day, monthrange(year, month)[1])
-        return date(year, month, day)
-
-    def _sync_cuotas(self, session: Any, gasto: Gasto) -> None:
-        # Borrar cuotas existentes
-        existentes = session.exec(select(Cuota).where(Cuota.gasto_id == gasto.id)).all()
-        existentes_por_numero = {c.numero_cuota: c for c in existentes}
-        for c in existentes:
-            session.delete(c)
-        session.flush()
-
-        # Crear nuevas cuotas
-        cantidad = int(gasto.cantidad_cuotas)
-        monto_por_cuota = float(gasto.monto) / float(cantidad)
-        for n in range(1, cantidad + 1):
-            anterior = existentes_por_numero.get(n)
-            session.add(
-                Cuota(
-                    gasto_id=gasto.id,
-                    numero_cuota=n,
-                    monto=monto_por_cuota,
-                    fecha_vencimiento=self._add_months(gasto.fecha, n - 1),
-                    pagada=bool(anterior.pagada) if anterior else False,
-                )
-            )
-
     def start_create(self) -> None:
         self._clear_messages()
         self._reset_form()
 
-    async def start_edit(self, gasto_id: int) -> None:
+    async def start_edit(self, gasto_id: int) -> Any:
         from .gasto_state import GastoState
+
         self._clear_messages()
         auth = await self.get_state(AuthState)
-        if not auth.user_id: return
+        if not auth.user_id:
+            return
 
         with rx.session() as session:
             gasto = session.get(Gasto, gasto_id)
             if not gasto:
                 self.error = "Gasto no encontrado"
+                yield toast_error("Gasto no encontrado")
+                yield rx.noop()
                 return
 
             gasto_state = await self.get_state(GastoState)
             if not gasto_state._puede_editar_gasto(auth.user_id, gasto):
                 self.error = "No tenés permisos para editar este gasto"
+                yield toast_error("No tenés permisos para editar este gasto")
+                yield rx.noop()
                 return
 
             self.gasto_id_editando = gasto.id
@@ -127,16 +132,25 @@ class GastoFormState(rx.State):
             self.descripcion = gasto.descripcion or ""
             self.forma_pago = gasto.forma_pago
             self.cantidad_cuotas = str(gasto.cantidad_cuotas)
-            
+
             categoria = session.get(Categoria, gasto.categoria_id)
-            self.categoria_option = f"{categoria.id}|{categoria.icono} {categoria.nombre}" if categoria else ""
-            self.tarjeta_id_form = "" if gasto.tarjeta_id is None else str(gasto.tarjeta_id)
+            self.categoria_option = (
+                f"{categoria.id}|{categoria.icono} {categoria.nombre}"
+                if categoria
+                else ""
+            )
+            self.tarjeta_id_form = (
+                "" if gasto.tarjeta_id is None else str(gasto.tarjeta_id)
+            )
 
     async def save(self) -> Any:
         from .gasto_state import GastoState
+
         self._clear_messages()
         auth = await self.get_state(AuthState)
-        if not auth.user_id: return rx.redirect("/login")
+        if not auth.user_id:
+            yield rx.redirect("/login")
+            return
 
         try:
             monto = self._parse_float(self.monto)
@@ -146,90 +160,82 @@ class GastoFormState(rx.State):
             tarjeta_id_form = self._parse_int_or_none(self.tarjeta_id_form)
         except ValueError:
             self.error = "Datos inválidos"
-            return rx.noop()
+            yield toast_error("Datos inválidos")
+            yield rx.noop()
+            return
 
-        # Validaciones básicas
-        if cantidad_cuotas < 1:
-            self.error = "Cantidad de cuotas debe ser >= 1"
-            return rx.noop()
-        if self.forma_pago != "credito" and cantidad_cuotas != 1:
-            self.error = "Solo crédito puede ser en cuotas"
-            return rx.noop()
-        if self.forma_pago == "efectivo" and tarjeta_id_form is not None:
-            self.error = "Si es efectivo, tarjeta debe estar vacía"
-            return rx.noop()
-        if self.forma_pago in ("debito", "credito") and tarjeta_id_form is None:
-            self.error = "Si es débito/crédito, tarjeta es obligatoria"
-            return rx.noop()
-
+        success_message = ""
         with rx.session() as session:
-            # Validar permisos de categoría y tarjeta
-            categoria = session.get(Categoria, categoria_id)
-            if not categoria or not (categoria.es_predefinida or categoria.usuario_id == auth.user_id):
-                self.error = "Categoría no válida"
-                return rx.noop()
-
-            if tarjeta_id_form:
-                tarjeta = session.get(Tarjeta, tarjeta_id_form)
-                if not tarjeta or tarjeta.usuario_id != auth.user_id:
-                    self.error = "Tarjeta no válida"
-                    return rx.noop()
-                if (self.forma_pago == "debito" and tarjeta.tipo != "debito") or (self.forma_pago == "credito" and tarjeta.tipo != "credito"):
-                    self.error = f"La tarjeta seleccionada no es {self.forma_pago}"
-                    return rx.noop()
-
-            if self.gasto_id_editando is None:
-                gasto = Gasto(
-                    monto=monto, fecha=fecha, descripcion=self.descripcion.strip() or None,
-                    forma_pago=self.forma_pago, cantidad_cuotas=cantidad_cuotas,
-                    usuario_id=auth.user_id, categoria_id=categoria_id, tarjeta_id=tarjeta_id_form
+            gasto_state = await self.get_state(GastoState)
+            try:
+                _, success_message = save_gasto(
+                    session,
+                    GastoPayload(
+                        monto=monto,
+                        fecha=fecha,
+                        descripcion=self.descripcion.strip() or None,
+                        forma_pago=self.forma_pago,
+                        cantidad_cuotas=cantidad_cuotas,
+                        usuario_id=auth.user_id,
+                        categoria_id=categoria_id,
+                        tarjeta_id=tarjeta_id_form,
+                    ),
+                    gasto_id_editando=self.gasto_id_editando,
+                    can_edit=gasto_state._puede_editar_gasto,
                 )
-                session.add(gasto)
-                session.flush() # Para obtener el ID del gasto
-                self._sync_cuotas(session, gasto)
-                self.success = "Gasto creado"
-            else:
-                gasto = session.get(Gasto, self.gasto_id_editando)
-                gasto_state = await self.get_state(GastoState)
-                if not gasto or not gasto_state._puede_editar_gasto(auth.user_id, gasto):
-                    self.error = "No podés editar este gasto"
-                    return rx.noop()
-                
-                gasto.monto, gasto.fecha, gasto.forma_pago = monto, fecha, self.forma_pago
-                gasto.descripcion = self.descripcion.strip() or None
-                gasto.cantidad_cuotas, gasto.categoria_id, gasto.tarjeta_id = cantidad_cuotas, categoria_id, tarjeta_id_form
-                
-                session.add(gasto)
-                self._sync_cuotas(session, gasto)
-                self.success = "Gasto actualizado"
-            
-            session.commit()
+            except CriticalFlowPermissionError as error:
+                self.error = str(error)
+                yield toast_error(str(error))
+                yield rx.noop()
+                return
+            except CriticalFlowError as error:
+                self.error = str(error)
+                yield toast_error(str(error))
+                yield rx.noop()
+                return
 
+        self.mostrar_formulario = False
         self._reset_form()
-        from .gasto_state import GastoState
-        return GastoState.load_gastos
+        # Mostrar toast al final para evitar bug #6160
+        if success_message:
+            yield toast_success(success_message)
+
+        yield GastoState.load_gastos
+        return
 
     async def delete(self, gasto_id: int) -> Any:
         from .gasto_state import GastoState
+
         self._clear_messages()
         auth = await self.get_state(AuthState)
-        if not auth.user_id: return rx.redirect("/login")
+        if not auth.user_id:
+            yield rx.redirect("/login")
+            return
 
+        success_message = ""
         with rx.session() as session:
             gasto = session.get(Gasto, gasto_id)
             gasto_state = await self.get_state(GastoState)
             if not gasto or not gasto_state._puede_editar_gasto(auth.user_id, gasto):
                 self.error = "No podés eliminar este gasto"
-                return rx.noop()
+                yield toast_error("No podés eliminar este gasto")
+                yield rx.noop()
+                return
 
             # Borrar cuotas primero
             session.exec(select(Cuota).where(Cuota.gasto_id == gasto.id)).all()
-            for c in session.exec(select(Cuota).where(Cuota.gasto_id == gasto.id)).all():
+            for c in session.exec(
+                select(Cuota).where(Cuota.gasto_id == gasto.id)
+            ).all():
                 session.delete(c)
-            
+
             session.delete(gasto)
             session.commit()
 
-        self.success = "Gasto eliminado"
-        from .gasto_state import GastoState
-        return GastoState.load_gastos
+        success_message = "Gasto eliminado"
+        # Mostrar toast al final para evitar bug #6160
+        if success_message:
+            yield toast_success(success_message)
+
+        yield GastoState.load_gastos
+        return

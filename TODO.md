@@ -21,15 +21,15 @@ Este archivo contiene el seguimiento de las tareas faltantes para completar el M
     *   [x] Filtro por mes/año.
 
 ### 3. ✨ Fase 9: UI/UX y Pulido (Día 9-10)
-*   [ ] **Feedback Visual:** Implementar Notificaciones Toast (éxito/error) consistentes en todos los formularios (Tarjetas, Categorías, Gastos).
-*   [ ] **Estados Vacíos:** Añadir ilustraciones y mensajes de "Sin datos" en todas las listas.
-*   [ ] **Navegación Móvil:** Optimizar el Bottom Navigation Bar para una experiencia 100% PWA.
-*   [ ] **Skeleton Loaders:** Añadir estados de carga mientras se consultan datos a Supabase.
+*   [x] **Feedback Visual:** Implementar Notificaciones Toast (éxito/error) consistentes en todos los formularios (Tarjetas, Categorías, Gastos).
+*   [x] **Estados Vacíos:** Añadir ilustraciones y mensajes de "Sin datos" en todas las listas.
+*   [x] **Navegación Móvil:** Optimizar el Bottom Navigation Bar para una experiencia 100% PWA.
+*   [x] **Skeleton Loaders:** Añadir estados de carga mientras se consultan datos a Supabase.
 
 ### 4. 🧪 Fase 10 & 11: Finalización (Día 11-13)
-*   [ ] **Testing de Flujos Críticos:**
-    *   [ ] Registro -> Crear Tarjeta -> Crear Gasto -> Ver Reporte.
-    *   [ ] Flujo de edición de gastos con cuotas.
+*   [x] **Testing de Flujos Críticos:**
+    *   [x] Registro -> Crear Tarjeta -> Crear Gasto -> Ver Reporte.
+    *   [x] Flujo de edición de gastos con cuotas.
 *   [ ] **Deploy:**
     *   [ ] Configurar variables de entorno en producción (Supabase URL/Key).
     *   [ ] Desplegar en Reflex Cloud o Railway.
@@ -43,4 +43,4 @@ Este archivo contiene el seguimiento de las tareas faltantes para completar el M
 *   [x] **Drawer Responsive:** Ajustes de padding y diseño mobile-first.
 
 ---
-*Última actualización: 2026-03-18 (Gemini CLI)*
+*Última actualización: 2026-04-10 (OpenCode)*

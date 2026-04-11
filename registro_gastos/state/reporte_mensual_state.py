@@ -5,19 +5,15 @@ from typing import Any
 
 import reflex as rx
 from pydantic import Field
-from sqlalchemy import func
-from sqlmodel import select
 
-from registro_gastos.models.categoria import Categoria
-from registro_gastos.models.gasto import Gasto
-from registro_gastos.models.tarjeta import Tarjeta
-from registro_gastos.models.cuota import Cuota
+from registro_gastos.services.critical_flow import build_monthly_report
 from registro_gastos.state.auth_state import AuthState
 
 
 class ReporteMensualState(rx.State):
     anio: str = ""
     mes: str = ""
+    is_loading: bool = False
 
     total_gastado: str = "0.00"
     cantidad_gastos: int = 0
@@ -142,10 +138,12 @@ class ReporteMensualState(rx.State):
 
     async def load_data(self) -> Any:
         self._clear_error()
+        self.is_loading = True
 
         auth = await self.get_state(AuthState)
         user_id = auth.user_id
         if not user_id:
+            self.is_loading = False
             return rx.redirect("/login")
 
         try:
@@ -153,124 +151,20 @@ class ReporteMensualState(rx.State):
             month = self._parse_int(self.mes)
         except ValueError:
             self.error = "Mes/año inválido"
+            self.is_loading = False
             return rx.noop()
 
-        start, end = self._month_range(year, month)
-
-        with rx.session() as session:
-            # Total y Cantidad
-            stats = session.exec(
-                select(
-                    func.coalesce(func.sum(Gasto.monto), 0.0), func.count(Gasto.id)
-                ).where(
-                    (Gasto.usuario_id == user_id)
-                    & (Gasto.fecha >= start)
-                    & (Gasto.fecha < end)
-                )
-            ).one()
-
-            self.total_gastado = f"{float(stats[0]):.2f}"
-            self.cantidad_gastos = int(stats[1])
-
-            # Por Categoría
-            cat_rows = session.exec(
-                select(
-                    Categoria.nombre,
-                    Categoria.icono,
-                    Categoria.color,
-                    func.sum(Gasto.monto).label("total"),
-                )
-                .join(Categoria, Categoria.id == Gasto.categoria_id)
-                .where(
-                    (Gasto.usuario_id == user_id)
-                    & (Gasto.fecha >= start)
-                    & (Gasto.fecha < end)
-                )
-                .group_by(Categoria.nombre, Categoria.icono, Categoria.color)
-                .order_by(func.sum(Gasto.monto).desc())
-            ).all()
-
-            total_mensual = float(stats[0])
-            self.por_categoria = []
-            for nombre, icono, color, total_cat in cat_rows:
-                total_cat_f = float(total_cat)
-                percentage = (
-                    (total_cat_f / total_mensual * 100) if total_mensual > 0 else 0
-                )
-                self.por_categoria.append(
-                    [
-                        f"{icono} {nombre}",
-                        f"{total_cat_f:.2f}",
-                        f"{percentage:.1f}%",
-                        color,
-                    ]
-                )
-
-            # Por Forma de Pago
-            fp_rows = session.exec(
-                select(Gasto.forma_pago, func.sum(Gasto.monto).label("total"))
-                .where(
-                    (Gasto.usuario_id == user_id)
-                    & (Gasto.fecha >= start)
-                    & (Gasto.fecha < end)
-                )
-                .group_by(Gasto.forma_pago)
-                .order_by(func.sum(Gasto.monto).desc())
-            ).all()
-            self.por_forma_pago = [
-                [str(forma_pago).capitalize(), f"{float(total_fp):.2f}"]
-                for (forma_pago, total_fp) in fp_rows
-            ]
-
-            # Por Tarjeta
-            tarjeta_rows = session.exec(
-                select(
-                    Tarjeta.nombre,
-                    Tarjeta.banco,
-                    func.sum(Gasto.monto).label("total"),
-                )
-                .join(Tarjeta, Tarjeta.id == Gasto.tarjeta_id)
-                .where(
-                    (Gasto.usuario_id == user_id)
-                    & (Gasto.tarjeta_id.is_not(None))
-                    & (Gasto.fecha >= start)
-                    & (Gasto.fecha < end)
-                )
-                .group_by(Tarjeta.nombre, Tarjeta.banco)
-                .order_by(func.sum(Gasto.monto).desc())
-            ).all()
-            self.por_tarjeta = [
-                [f"{nombre} ({banco})", f"{float(total_t):.2f}"]
-                for (nombre, banco, total_t) in tarjeta_rows
-            ]
-
-            # Resumen de Cuotas
-            # Usar JOIN directo en lugar de subqueries para mayor confiabilidad
-
-            # Cuotas pagadas este mes (fecha_vencimiento del mes actual está pagada)
-            cuotas_pagadas = session.exec(
-                select(func.count(Cuota.id))
-                .join(Gasto, Gasto.id == Cuota.gasto_id)
-                .where(
-                    (Gasto.usuario_id == user_id)
-                    & (func.extract("year", Cuota.fecha_vencimiento) == year)
-                    & (func.extract("month", Cuota.fecha_vencimiento) == month)
-                    & (Cuota.pagada == True)
-                )
-            ).one()
-            self.cuotas_pagadas_mes = int(cuotas_pagadas or 0)
-
-            # Cuotas pendientes totales (todas las cuotas futuras sin pagar)
-            today = date.today()
-            cuotas_pendientes = session.exec(
-                select(func.count(Cuota.id))
-                .join(Gasto, Gasto.id == Cuota.gasto_id)
-                .where(
-                    (Gasto.usuario_id == user_id)
-                    & (Cuota.fecha_vencimiento >= today)
-                    & (Cuota.pagada == False)
-                )
-            ).one()
-            self.cuotas_pendientes = int(cuotas_pendientes or 0)
+        try:
+            with rx.session() as session:
+                report = build_monthly_report(session, user_id, year, month)
+                self.total_gastado = report.total_gastado
+                self.cantidad_gastos = report.cantidad_gastos
+                self.por_categoria = report.por_categoria
+                self.por_forma_pago = report.por_forma_pago
+                self.por_tarjeta = report.por_tarjeta
+                self.cuotas_pagadas_mes = report.cuotas_pagadas_mes
+                self.cuotas_pendientes = report.cuotas_pendientes
+        finally:
+            self.is_loading = False
 
         return None

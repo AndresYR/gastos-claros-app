@@ -5,6 +5,12 @@ from registro_gastos.state.gasto_state import GastoState
 from registro_gastos.state.reporte_mensual_state import ReporteMensualState
 from registro_gastos.components.layout import base_layout
 from registro_gastos.components.cards import card_container, stat_card
+from registro_gastos.components.feedback import (
+    empty_state,
+    skeleton_block,
+    skeleton_list_item,
+)
+
 
 def _recent_gasto_item(gasto: any) -> rx.Component:
     return card_container(
@@ -51,8 +57,69 @@ def _recent_gasto_item(gasto: any) -> rx.Component:
             align_items="center",
             width="100%",
         ),
-        class_name="p-3"
+        class_name="p-3",
     )
+
+
+def _hero_skeleton() -> rx.Component:
+    return rx.box(
+        rx.vstack(
+            skeleton_block(class_name="h-4 w-24"),
+            skeleton_block(class_name="h-10 w-40"),
+            skeleton_block(class_name="h-4 w-28"),
+            spacing="3",
+            align_items="start",
+        ),
+        class_name="rounded-2xl bg-[#2094f3] p-6 shadow-xl shadow-[#2094f3]/20 w-full",
+    )
+
+
+def _stat_card_skeleton() -> rx.Component:
+    return card_container(
+        rx.vstack(
+            skeleton_block(class_name="h-3 w-16"),
+            skeleton_block(class_name="h-5 w-14"),
+            spacing="2",
+            align_items="start",
+        ),
+        class_name="p-3",
+    )
+
+
+def _category_summary_skeleton() -> rx.Component:
+    return card_container(
+        rx.vstack(
+            skeleton_block(class_name="h-5 w-40 mb-4"),
+            rx.hstack(
+                skeleton_block(class_name="size-32 rounded-full"),
+                rx.vstack(
+                    skeleton_block(class_name="h-4 w-full"),
+                    skeleton_block(class_name="h-4 w-5/6"),
+                    skeleton_block(class_name="h-4 w-2/3"),
+                    spacing="3",
+                    align_items="start",
+                    class_name="flex-1",
+                ),
+                spacing="6",
+                align_items="center",
+                width="100%",
+            ),
+            align_items="start",
+            width="100%",
+        ),
+        class_name="p-5",
+    )
+
+
+def _recent_gastos_skeleton() -> rx.Component:
+    return rx.vstack(
+        skeleton_list_item(),
+        skeleton_list_item(),
+        skeleton_list_item(),
+        spacing="3",
+        width="100%",
+    )
+
 
 def index_page() -> rx.Component:
     return base_layout(
@@ -109,157 +176,185 @@ def index_page() -> rx.Component:
         rx.box(
             rx.vstack(
                 # Hero Card (Total Mes)
-                rx.box(
-                    rx.vstack(
-                        rx.hstack(
-                            rx.box(
-                                "calendar_today",
-                                class_name="material-symbols-outlined text-sm",
-                            ),
-                            rx.text(
-                                "Mes actual",
-                                class_name="text-xs font-semibold uppercase tracking-wider",
-                            ),
-                            spacing="2",
-                            align_items="center",
-                        ),
+                rx.cond(
+                    ReporteMensualState.is_loading,
+                    _hero_skeleton(),
+                    rx.box(
                         rx.vstack(
-                            rx.text(
-                                "$",
-                                ReporteMensualState.total_gastado,
-                                class_name="text-4xl font-bold",
+                            rx.hstack(
+                                rx.box(
+                                    "calendar_today",
+                                    class_name="material-symbols-outlined text-sm",
+                                ),
+                                rx.text(
+                                    "Mes actual",
+                                    class_name="text-xs font-semibold uppercase tracking-wider",
+                                ),
+                                spacing="2",
+                                align_items="center",
                             ),
-                            rx.text(
-                                "Total del Mes", class_name="text-sm opacity-80"
+                            rx.vstack(
+                                rx.text(
+                                    "$",
+                                    ReporteMensualState.total_gastado,
+                                    class_name="text-4xl font-bold",
+                                ),
+                                rx.text(
+                                    "Total del Mes", class_name="text-sm opacity-80"
+                                ),
+                                spacing="0",
+                                align_items="start",
                             ),
-                            spacing="0",
+                            spacing="3",
                             align_items="start",
                         ),
-                        spacing="3",
-                        align_items="start",
+                        class_name="rounded-2xl bg-[#2094f3] text-white p-6 shadow-xl shadow-[#2094f3]/20 w-full",
                     ),
-                    class_name="rounded-2xl bg-[#2094f3] text-white p-6 shadow-xl shadow-[#2094f3]/20 w-full",
                 ),
                 # Stats Grid
                 rx.grid(
-                    stat_card("credit_card", "Cuotas", "$0.00", "text-orange-500"),
-                    stat_card(
-                        "payments",
-                        "Efectivo",
-                        rx.foreach(
-                            ReporteMensualState.por_forma_pago,
-                            lambda fp: rx.cond(
-                                fp[0] == "Efectivo",
-                                rx.text("$", fp[1]),
-                                rx.fragment(),
-                            ),
-                        ),
-                        "text-emerald-500",
+                    rx.cond(
+                        ReporteMensualState.is_loading,
+                        _stat_card_skeleton(),
+                        stat_card("credit_card", "Cuotas", "$0.00", "text-orange-500"),
                     ),
-                    stat_card(
-                        "account_balance_wallet",
-                        "Crédito",
-                        rx.foreach(
-                            ReporteMensualState.por_forma_pago,
-                            lambda fp: rx.cond(
-                                fp[0] == "Credito",
-                                rx.text("$", fp[1]),
-                                rx.fragment(),
+                    rx.cond(
+                        ReporteMensualState.is_loading,
+                        _stat_card_skeleton(),
+                        stat_card(
+                            "payments",
+                            "Efectivo",
+                            rx.foreach(
+                                ReporteMensualState.por_forma_pago,
+                                lambda fp: rx.cond(
+                                    fp[0] == "Efectivo",
+                                    rx.text("$", fp[1]),
+                                    rx.fragment(),
+                                ),
                             ),
+                            "text-emerald-500",
                         ),
-                        "text-blue-400",
+                    ),
+                    rx.cond(
+                        ReporteMensualState.is_loading,
+                        _stat_card_skeleton(),
+                        stat_card(
+                            "account_balance_wallet",
+                            "Crédito",
+                            rx.foreach(
+                                ReporteMensualState.por_forma_pago,
+                                lambda fp: rx.cond(
+                                    fp[0] == "Credito",
+                                    rx.text("$", fp[1]),
+                                    rx.fragment(),
+                                ),
+                            ),
+                            "text-blue-400",
+                        ),
                     ),
                     columns="3",
                     spacing="2",
                     width="100%",
                 ),
                 # Gastos por Categoría
-                card_container(
-                    rx.vstack(
-                        rx.heading(
-                            "Gastos por Categoría",
-                            class_name="text-base font-bold mb-4",
-                        ),
-                        rx.hstack(
-                            # Donut Chart SVG
-                            rx.box(
-                                rx.el.svg(
-                                    rx.el.circle(
-                                        cx="50",
-                                        cy="50",
-                                        r="40",
-                                        fill="transparent",
-                                        stroke_width="12",
-                                        class_name="text-slate-100 dark:text-slate-800",
-                                        stroke="currentColor",
-                                    ),
-                                    rx.foreach(
-                                        ReporteMensualState.categoria_segments,
-                                        lambda segment: rx.el.circle(
-                                            cx="50",
-                                            cy="50",
-                                            r="40",
-                                            fill="transparent",
-                                            stroke_width="12",
-                                            stroke=segment["color"],
-                                            stroke_dasharray=segment["stroke_dasharray"],
-                                            stroke_dashoffset=segment["stroke_dashoffset"],
-                                        )
-                                    ),
-                                    view_box="0 0 100 100",
-                                    class_name="size-full -rotate-90 transform",
-                                ),
-                                rx.vstack(
-                                    rx.text(
-                                        "Total",
-                                        class_name="text-xs text-slate-500 leading-none",
-                                    ),
-                                    rx.text(
-                                        "100%",
-                                        class_name="text-sm font-bold leading-tight",
-                                    ),
-                                    spacing="0",
-                                    align_items="center",
-                                    justify_content="center",
-                                    class_name="absolute inset-0",
-                                ),
-                                class_name="relative size-32 flex items-center justify-center",
+                rx.cond(
+                    ReporteMensualState.is_loading,
+                    _category_summary_skeleton(),
+                    card_container(
+                        rx.vstack(
+                            rx.heading(
+                                "Gastos por Categoría",
+                                class_name="text-base font-bold mb-4",
                             ),
-                            # Legend
-                            rx.vstack(
-                                rx.foreach(
-                                    ReporteMensualState.por_categoria,
-                                    lambda cat: rx.hstack(
-                                        rx.hstack(
-                                            rx.box(
-                                                background_color=cat[3],
-                                                class_name="size-2 rounded-full"
+                            rx.cond(
+                                ReporteMensualState.por_categoria,
+                                rx.hstack(
+                                    rx.box(
+                                        rx.el.svg(
+                                            rx.el.circle(
+                                                cx="50",
+                                                cy="50",
+                                                r="40",
+                                                fill="transparent",
+                                                stroke_width="12",
+                                                class_name="text-slate-100 dark:text-slate-800",
+                                                stroke="currentColor",
+                                            ),
+                                            rx.foreach(
+                                                ReporteMensualState.categoria_segments,
+                                                lambda segment: rx.el.circle(
+                                                    cx="50",
+                                                    cy="50",
+                                                    r="40",
+                                                    fill="transparent",
+                                                    stroke_width="12",
+                                                    stroke=segment["color"],
+                                                    stroke_dasharray=segment[
+                                                        "stroke_dasharray"
+                                                    ],
+                                                    stroke_dashoffset=segment[
+                                                        "stroke_dashoffset"
+                                                    ],
+                                                ),
+                                            ),
+                                            view_box="0 0 100 100",
+                                            class_name="size-full -rotate-90 transform",
+                                        ),
+                                        rx.vstack(
+                                            rx.text(
+                                                "Total",
+                                                class_name="text-xs text-slate-500 leading-none",
                                             ),
                                             rx.text(
-                                                cat[0],
-                                                class_name="text-xs font-medium",
+                                                "100%",
+                                                class_name="text-sm font-bold leading-tight",
                                             ),
-                                            spacing="2",
+                                            spacing="0",
                                             align_items="center",
+                                            justify_content="center",
+                                            class_name="absolute inset-0",
                                         ),
-                                        rx.spacer(),
-                                        rx.text(
-                                            cat[2],
-                                            class_name="text-xs text-slate-500",
-                                        ),
-                                        width="100%",
+                                        class_name="relative size-32 flex items-center justify-center",
                                     ),
+                                    rx.vstack(
+                                        rx.foreach(
+                                            ReporteMensualState.por_categoria,
+                                            lambda cat: rx.hstack(
+                                                rx.hstack(
+                                                    rx.box(
+                                                        background_color=cat[3],
+                                                        class_name="size-2 rounded-full",
+                                                    ),
+                                                    rx.text(
+                                                        cat[0],
+                                                        class_name="text-xs font-medium",
+                                                    ),
+                                                    spacing="2",
+                                                    align_items="center",
+                                                ),
+                                                rx.spacer(),
+                                                rx.text(
+                                                    cat[2],
+                                                    class_name="text-xs text-slate-500",
+                                                ),
+                                                width="100%",
+                                            ),
+                                        ),
+                                        spacing="2",
+                                        class_name="flex-1",
+                                    ),
+                                    spacing="6",
+                                    align_items="center",
+                                    width="100%",
                                 ),
-                                spacing="2",
-                                class_name="flex-1",
+                                empty_state(
+                                    "pie_chart", "Sin gastos para mostrar este mes"
+                                ),
                             ),
-                            spacing="6",
-                            align_items="center",
-                            width="100%",
+                            align_items="start",
                         ),
-                        align_items="start",
+                        class_name="p-5",
                     ),
-                    class_name="p-5"
                 ),
                 # Gastos Recientes
                 rx.box(
@@ -280,10 +375,21 @@ def index_page() -> rx.Component:
                             align_items="center",
                             class_name="mb-4",
                         ),
-                        rx.vstack(
-                            rx.foreach(GastoState.gastos, _recent_gasto_item),
-                            spacing="3",
-                            width="100%",
+                        rx.cond(
+                            GastoState.is_loading_recientes,
+                            _recent_gastos_skeleton(),
+                            rx.cond(
+                                GastoState.gastos,
+                                rx.vstack(
+                                    rx.foreach(GastoState.gastos, _recent_gasto_item),
+                                    spacing="3",
+                                    width="100%",
+                                ),
+                                empty_state(
+                                    "receipt_long",
+                                    "Todavía no registraste gastos recientes",
+                                ),
+                            ),
                         ),
                         align_items="start",
                         width="100%",

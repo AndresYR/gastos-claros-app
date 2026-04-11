@@ -12,9 +12,10 @@ from registro_gastos.seed import seed_categorias
 from registro_gastos.state.auth_state import AuthState
 from .gasto_filter_state import GastoFilterState
 
+
 class GastoState(rx.State):
     """Estado orquestador para la visualización y carga de gastos."""
-    
+
     gastos: list[Gasto] = []
     tarjetas: list[Tarjeta] = []
     tarjetas_options: list[str] = []
@@ -28,25 +29,19 @@ class GastoState(rx.State):
 
     error: str = ""
     success: str = ""
+    is_loading_gastos: bool = False
+    is_loading_recientes: bool = False
 
     def _clear_messages(self) -> None:
         self.error = ""
         self.success = ""
-
-    @rx.var
-    def tarjetas_filtradas(self) -> list[Tarjeta]:
-        # Para el formulario de gastos, filtramos por el tipo de pago seleccionado
-        from .gasto_form_state import GastoFormState
-        form = self.get_state(GastoFormState)
-        if not isinstance(self.tarjetas, list): return []
-        return [t for t in self.tarjetas if t.tipo == form.forma_pago]
 
     async def load_page_data(self) -> Any:
         """Carga inicial consolidada de la página de gastos."""
         return [
             GastoState.load_tarjetas,
             GastoState.load_categorias,
-            GastoState.load_gastos
+            GastoState.load_gastos,
         ]
 
     async def load_categorias(self) -> Any:
@@ -55,24 +50,35 @@ class GastoState(rx.State):
         seed_categorias()
 
         auth = await self.get_state(AuthState)
-        if not auth.user_id: return rx.redirect("/login")
+        if not auth.user_id:
+            return rx.redirect("/login")
 
         with rx.session() as session:
             self.categorias = list(
                 session.exec(
                     select(Categoria)
-                    .where(or_(Categoria.es_predefinida == True, Categoria.usuario_id == auth.user_id))
+                    .where(
+                        or_(
+                            Categoria.es_predefinida == True,
+                            Categoria.usuario_id == auth.user_id,
+                        )
+                    )
                     .order_by(Categoria.es_predefinida.desc(), Categoria.nombre.asc())
                 ).all()
             )
 
-        self.categorias_options = [f"{c.id}|{c.icono} {c.nombre}" for c in self.categorias]
-        self.categorias_filtro_options = ["0|Todas las categorías"] + self.categorias_options
+        self.categorias_options = [
+            f"{c.id}|{c.icono} {c.nombre}" for c in self.categorias
+        ]
+        self.categorias_filtro_options = [
+            "0|Todas las categorías"
+        ] + self.categorias_options
         return None
 
     async def load_tarjetas(self) -> Any:
         auth = await self.get_state(AuthState)
-        if not auth.user_id: return rx.redirect("/login")
+        if not auth.user_id:
+            return rx.redirect("/login")
 
         with rx.session() as session:
             self.tarjetas = list(
@@ -88,61 +94,99 @@ class GastoState(rx.State):
     async def load_recientes(self) -> Any:
         """Carga los últimos 5 gastos para el dashboard."""
         self._clear_messages()
+        self.is_loading_recientes = True
         auth = await self.get_state(AuthState)
-        if not auth.user_id: return rx.redirect("/login")
+        if not auth.user_id:
+            self.is_loading_recientes = False
+            return rx.redirect("/login")
 
-        with rx.session() as session:
-            self.gastos = list(
-                session.exec(
-                    select(Gasto)
-                    .where(Gasto.usuario_id == auth.user_id)
-                    .order_by(Gasto.fecha.desc(), Gasto.created_at.desc())
-                    .limit(5)
-                ).all()
-            )
+        try:
+            with rx.session() as session:
+                self.gastos = list(
+                    session.exec(
+                        select(Gasto)
+                        .where(Gasto.usuario_id == auth.user_id)
+                        .order_by(Gasto.fecha.desc(), Gasto.created_at.desc())
+                        .limit(5)
+                    ).all()
+                )
+        finally:
+            self.is_loading_recientes = False
         return None
 
     async def load_gastos(self) -> Any:
         self._clear_messages()
+        self.is_loading_gastos = True
         auth = await self.get_state(AuthState)
-        if not auth.user_id: return rx.redirect("/login")
+        if not auth.user_id:
+            self.is_loading_gastos = False
+            return rx.redirect("/login")
 
         filter_state = await self.get_state(GastoFilterState)
         tarjeta_id_str = (self.tarjeta_id or "").strip()
-        
-        with rx.session() as session:
-            if not tarjeta_id_str:
-                query = select(Gasto).where(Gasto.usuario_id == auth.user_id)
-                self.tarjeta_es_titular = False
-            else:
-                try:
-                    query = self._query_gastos_con_permisos(auth.user_id, int(tarjeta_id_str))
-                except ValueError:
-                    self.error, self.tarjeta_es_titular, self.gastos = "Tarjeta inválida", False, []
-                    return None
 
-            # Aplicar filtros desde GastoFilterState
-            if filter_state.categoria_id_filtro and not filter_state.categoria_id_filtro.startswith("0|"):
-                cat_id = int(filter_state.categoria_id_filtro.split("|")[0])
-                query = query.where(Gasto.categoria_id == cat_id)
+        try:
+            with rx.session() as session:
+                if not tarjeta_id_str:
+                    query = select(Gasto).where(Gasto.usuario_id == auth.user_id)
+                    self.tarjeta_es_titular = False
+                else:
+                    try:
+                        query = self._query_gastos_con_permisos(
+                            auth.user_id, int(tarjeta_id_str)
+                        )
+                    except ValueError:
+                        self.error, self.tarjeta_es_titular, self.gastos = (
+                            "Tarjeta inválida",
+                            False,
+                            [],
+                        )
+                        return None
 
-            if filter_state.forma_pago_filtro != "todas":
-                query = query.where(Gasto.forma_pago == filter_state.forma_pago_filtro)
+                # Aplicar filtros desde GastoFilterState
+                if (
+                    filter_state.categoria_id_filtro
+                    and not filter_state.categoria_id_filtro.startswith("0|")
+                ):
+                    cat_id = int(filter_state.categoria_id_filtro.split("|")[0])
+                    query = query.where(Gasto.categoria_id == cat_id)
 
-            if filter_state.fecha_inicio_filtro:
-                query = query.where(Gasto.fecha >= date.fromisoformat(filter_state.fecha_inicio_filtro))
-            
-            if filter_state.fecha_fin_filtro:
-                query = query.where(Gasto.fecha <= date.fromisoformat(filter_state.fecha_fin_filtro))
+                if filter_state.forma_pago_filtro != "todas":
+                    query = query.where(
+                        Gasto.forma_pago == filter_state.forma_pago_filtro
+                    )
 
-            if filter_state.monto_min_filtro:
-                query = query.where(Gasto.monto >= float(filter_state.monto_min_filtro.replace(",", ".")))
-            
-            if filter_state.monto_max_filtro:
-                query = query.where(Gasto.monto <= float(filter_state.monto_max_filtro.replace(",", ".")))
+                if filter_state.fecha_inicio_filtro:
+                    query = query.where(
+                        Gasto.fecha
+                        >= date.fromisoformat(filter_state.fecha_inicio_filtro)
+                    )
 
-            self.gastos = list(session.exec(query.order_by(Gasto.fecha.desc(), Gasto.created_at.desc())).all())
-            self._cargar_resumen_cuotas(session)
+                if filter_state.fecha_fin_filtro:
+                    query = query.where(
+                        Gasto.fecha <= date.fromisoformat(filter_state.fecha_fin_filtro)
+                    )
+
+                if filter_state.monto_min_filtro:
+                    query = query.where(
+                        Gasto.monto
+                        >= float(filter_state.monto_min_filtro.replace(",", "."))
+                    )
+
+                if filter_state.monto_max_filtro:
+                    query = query.where(
+                        Gasto.monto
+                        <= float(filter_state.monto_max_filtro.replace(",", "."))
+                    )
+
+                self.gastos = list(
+                    session.exec(
+                        query.order_by(Gasto.fecha.desc(), Gasto.created_at.desc())
+                    ).all()
+                )
+                self._cargar_resumen_cuotas(session)
+        finally:
+            self.is_loading_gastos = False
 
         return None
 
@@ -153,7 +197,9 @@ class GastoState(rx.State):
             self.cuotas_resumen = resumen
             return
 
-        cuotas = list(session.exec(select(Cuota).where(Cuota.gasto_id.in_(gasto_ids))).all())
+        cuotas = list(
+            session.exec(select(Cuota).where(Cuota.gasto_id.in_(gasto_ids))).all()
+        )
         cuotas_por_gasto: dict[int, list[Cuota]] = {}
         for c in cuotas:
             cuotas_por_gasto.setdefault(c.gasto_id, []).append(c)
@@ -169,11 +215,17 @@ class GastoState(rx.State):
         self.cuotas_resumen = resumen
 
     def _puede_editar_gasto(self, user_id: str, gasto: Gasto) -> bool:
-        if gasto.usuario_id == user_id: return True
-        if gasto.tarjeta_id is None: return False
+        if gasto.usuario_id == user_id:
+            return True
+        if gasto.tarjeta_id is None:
+            return False
         with rx.session() as session:
             tarjeta = session.get(Tarjeta, gasto.tarjeta_id)
-            return tarjeta and tarjeta.tarjeta_principal_id is None and tarjeta.usuario_id == user_id
+            return (
+                tarjeta
+                and tarjeta.tarjeta_principal_id is None
+                and tarjeta.usuario_id == user_id
+            )
 
     def _query_gastos_con_permisos(self, user_id: str, tarjeta_id: int) -> Any:
         with rx.session() as session:
@@ -187,14 +239,26 @@ class GastoState(rx.State):
                     self.tarjeta_es_titular = False
                     return select(Gasto).where(False)
                 self.tarjeta_es_titular = True
-                extensiones = select(Tarjeta.id).where(Tarjeta.tarjeta_principal_id == tarjeta_id)
-                return select(Gasto).where(or_(Gasto.tarjeta_id == tarjeta_id, Gasto.tarjeta_id.in_(extensiones)))
+                extensiones = select(Tarjeta.id).where(
+                    Tarjeta.tarjeta_principal_id == tarjeta_id
+                )
+                return select(Gasto).where(
+                    or_(
+                        Gasto.tarjeta_id == tarjeta_id,
+                        Gasto.tarjeta_id.in_(extensiones),
+                    )
+                )
 
             self.tarjeta_es_titular = False
-            if tarjeta.usuario_id != user_id: return select(Gasto).where(False)
-            
+            if tarjeta.usuario_id != user_id:
+                return select(Gasto).where(False)
+
             principal = session.get(Tarjeta, tarjeta.tarjeta_principal_id)
             if principal and principal.compartir_gastos:
-                return select(Gasto).where(or_(Gasto.tarjeta_id == tarjeta_id, Gasto.tarjeta_id == principal.id))
-            
+                return select(Gasto).where(
+                    or_(
+                        Gasto.tarjeta_id == tarjeta_id, Gasto.tarjeta_id == principal.id
+                    )
+                )
+
             return select(Gasto).where(Gasto.tarjeta_id == tarjeta_id)
